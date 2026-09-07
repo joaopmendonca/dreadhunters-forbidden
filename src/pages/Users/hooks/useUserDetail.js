@@ -19,6 +19,10 @@ export function useUserDetail(userId) {
   const [savingRoles, setSavingRoles] = useState(false);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
 
+  // Equipes/saves da conta (inspeção read-only)
+  const [teams, setTeams] = useState([]);
+  const [teamsLoading, setTeamsLoading] = useState(true);
+
   const fetchUser = useCallback(async () => {
     setLoading(true);
     try {
@@ -32,9 +36,24 @@ export function useUserDetail(userId) {
     }
   }, [userId, enqueueSnackbar]);
 
+  const fetchTeams = useCallback(async () => {
+    setTeamsLoading(true);
+    try {
+      const res = await api.get(`/admin/users/${userId}/teams`);
+      setTeams(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      setTeams([]);
+    } finally {
+      setTeamsLoading(false);
+    }
+  }, [userId]);
+
   useEffect(() => {
-    if (userId) fetchUser();
-  }, [userId, fetchUser]);
+    if (userId) {
+      fetchUser();
+      fetchTeams();
+    }
+  }, [userId, fetchUser, fetchTeams]);
 
   const handleToggleAdmin = () => {
     setIsRoleModalOpen(true);
@@ -69,5 +88,7 @@ export function useUserDetail(userId) {
     setIsRoleModalOpen,
     handleToggleAdmin,
     confirmToggleAdmin,
+    teams,
+    teamsLoading,
   };
 }

@@ -9,6 +9,7 @@ import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { useUserDetail } from '../hooks/useUserDetail';
 import UserInfo from './UserInfo';
 import RoleEditor from './RoleEditor';
+import TeamsInspector from './TeamsInspector';
 import styles from '../styles/UserDetail.module.css';
 
 export default function UserDetailPage() {
@@ -23,6 +24,8 @@ export default function UserDetailPage() {
     setIsRoleModalOpen,
     handleToggleAdmin,
     confirmToggleAdmin,
+    teams,
+    teamsLoading,
   } = useUserDetail(id);
 
   if (loading) {
@@ -70,6 +73,8 @@ export default function UserDetailPage() {
           savingRoles={savingRoles}
           onToggleAdmin={handleToggleAdmin}
         />
+
+        <TeamsInspector teams={teams} loading={teamsLoading} />
       </div>
 
       {/* Modal de confirmação de alteração de admin */}

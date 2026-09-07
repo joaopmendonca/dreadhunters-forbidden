@@ -356,3 +356,102 @@
     grid-template-columns: 1fr;
   }
 }
+/* ===========================
+   TEAMS INSPECTOR (read-only)
+=========================== */
+.teamsWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.teamCardTrash {
+  opacity: 0.7;
+  border-left: 3px solid var(--warning, #DEAC41);
+}
+
+.teamSection {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--dark-4, #2a2f2f);
+  padding-top: 0.5rem;
+}
+
+.teamSectionTitle {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--light-2, #cfcfcf);
+  user-select: none;
+}
+
+.memberBlock {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  background: var(--dark-2, #1a1d1d);
+  border-radius: 6px;
+}
+
+.memberSummary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  user-select: none;
+}
+
+.memberClass {
+  font-size: 0.8rem;
+  color: var(--light-3, #9a9a9a);
+}
+
+.memberBody {
+  margin-top: 0.6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  background: var(--dark-4, #2a2f2f);
+  color: var(--light-2, #cfcfcf);
+  white-space: nowrap;
+}
+.badge[data-tone="ok"]   { background: #1e5f2e; color: #d7f5de; }
+.badge[data-tone="warn"] { background: #6b5417; color: #f6e6b8; }
+.badge[data-cond="incapacitated"] { background: #6b1f1f; color: #f5d7d7; }
+
+.kvRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.82rem;
+  padding: 0.12rem 0;
+}
+.kvLabel { color: var(--light-3, #9a9a9a); }
+.kvValue { color: var(--light, #eee); text-align: right; word-break: break-word; }
+
+.statTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.statTable th,
+.statTable td {
+  text-align: left;
+  padding: 0.15rem 0.4rem;
+  border-bottom: 1px solid var(--dark-4, #2a2f2f);
+}
+.statTable th { color: var(--light-3, #9a9a9a); font-weight: 600; }
+
+.plainList {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  color: var(--light, #eee);
+}
+.plainList li { margin: 0.1rem 0; }
