@@ -1,4 +1,9 @@
 // src/pages/Users/hooks/useUserDetail.js
+//
+// O personagem de jogador legado (user.characters) foi removido — save/roster
+// agora vivem em Team/RosterCharacter no backend
+// (ver docs/prd-fechamento-backlog-equipes.md Fase 5). Este hook cuida só de
+// dados da conta e das roles.
 
 import { useState, useCallback, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
@@ -9,23 +14,11 @@ export function useUserDetail(userId) {
 
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [classes, setClasses] = useState([]);
-  const [servers, setServers] = useState([]);
-  const [serverCache, setServerCache] = useState({});
 
-  // Role editor state
   const [roles, setRoles] = useState([]);
   const [savingRoles, setSavingRoles] = useState(false);
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
 
-  // Character modal state
-  const [charModalOpen, setCharModalOpen] = useState(false);
-  const [editingChar, setEditingChar] = useState(null);
-
-  // Delete confirmation state
-  const [deleteCharId, setDeleteCharId] = useState(null);
-
-  // Fetch user data
   const fetchUser = useCallback(async () => {
     setLoading(true);
     try {
@@ -39,50 +32,10 @@ export function useUserDetail(userId) {
     }
   }, [userId, enqueueSnackbar]);
 
-  // Fetch classes for character modal
-  const fetchClasses = useCallback(async () => {
-    try {
-      const res = await api.get('/classes');
-      setClasses(res.data || []);
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  // Fetch servers for character modal
-  const fetchServers = useCallback(async () => {
-    try {
-      const res = await api.get('/servers');
-      setServers(res.data || []);
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  // Fetch server name by ID
-  const fetchServerName = useCallback(async (serverId) => {
-    if (!serverId) return null;
-    if (serverCache[serverId]) return serverCache[serverId];
-
-    try {
-      const res = await api.get(`/servers/${serverId}`);
-      const name = res.data?.name || res.data?.slug || serverId;
-      setServerCache(prev => ({ ...prev, [serverId]: name }));
-      return name;
-    } catch {
-      return serverId;
-    }
-  }, [serverCache]);
-
   useEffect(() => {
-    if (userId) {
-      fetchUser();
-      fetchClasses();
-      fetchServers();
-    }
-  }, [userId, fetchUser, fetchClasses, fetchServers]);
+    if (userId) fetchUser();
+  }, [userId, fetchUser]);
 
-  // Role management
   const handleToggleAdmin = () => {
     setIsRoleModalOpen(true);
   };
@@ -107,77 +60,14 @@ export function useUserDetail(userId) {
     }
   };
 
-  // Character management
-  const handleEditCharacter = (char) => {
-    setEditingChar(char);
-    setCharModalOpen(true);
-  };
-
-  const handleSaveCharacter = async (payload) => {
-    const isFormData = payload instanceof FormData;
-    const id = isFormData ? payload.get('_id') : payload._id;
-
-    if (id) {
-      await api.put(`/characters/${id}`, payload, {
-        headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
-      });
-    }
-    
-    setCharModalOpen(false);
-    setEditingChar(null);
-    fetchUser();
-  };
-
-  const handleDeleteCharacterIcon = async (charId) => {
-    await api.delete(`/characters/${charId}/icon`);
-    fetchUser();
-  };
-
-  const handleDeleteCharacter = async () => {
-    if (!deleteCharId) return;
-    
-    try {
-      await api.delete(`/characters/${deleteCharId}`);
-      enqueueSnackbar('Personagem excluído com sucesso.', { variant: 'success' });
-      setDeleteCharId(null);
-      fetchUser();
-    } catch {
-      enqueueSnackbar('Erro ao excluir personagem.', { variant: 'error' });
-    }
-  };
-
-  const closeCharModal = () => {
-    setCharModalOpen(false);
-    setEditingChar(null);
-  };
-
   return {
-    // User data
     user,
     loading,
-    
-    // Classes and servers
-    classes,
-    servers,
-    fetchServerName,
-    
-    // Role management
     roles,
     savingRoles,
     isRoleModalOpen,
     setIsRoleModalOpen,
     handleToggleAdmin,
     confirmToggleAdmin,
-    
-    // Character management
-    charModalOpen,
-    editingChar,
-    deleteCharId,
-    setDeleteCharId,
-    handleEditCharacter,
-    handleSaveCharacter,
-    handleDeleteCharacterIcon,
-    handleDeleteCharacter,
-    closeCharModal,
   };
 }

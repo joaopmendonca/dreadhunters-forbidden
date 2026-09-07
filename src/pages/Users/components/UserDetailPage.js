@@ -9,8 +9,6 @@ import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { useUserDetail } from '../hooks/useUserDetail';
 import UserInfo from './UserInfo';
 import RoleEditor from './RoleEditor';
-import CharactersList from './CharactersList';
-import PlayerCharacterModal from './PlayerCharacterModal';
 import styles from '../styles/UserDetail.module.css';
 
 export default function UserDetailPage() {
@@ -19,24 +17,12 @@ export default function UserDetailPage() {
   const {
     user,
     loading,
-    classes,
-    servers,
-    fetchServerName,
     roles,
     savingRoles,
     isRoleModalOpen,
     setIsRoleModalOpen,
     handleToggleAdmin,
     confirmToggleAdmin,
-    charModalOpen,
-    editingChar,
-    deleteCharId,
-    setDeleteCharId,
-    handleEditCharacter,
-    handleSaveCharacter,
-    handleDeleteCharacterIcon,
-    handleDeleteCharacter,
-    closeCharModal,
   } = useUserDetail(id);
 
   if (loading) {
@@ -65,7 +51,7 @@ export default function UserDetailPage() {
   return (
     <BaseLayout title={user.username}>
       <div className={styles.header}>
-        <Button 
+        <Button
           onClick={() => navigate('/users')}
           backgroundColor="var(--dark-3)"
           textColor="var(--light)"
@@ -84,26 +70,7 @@ export default function UserDetailPage() {
           savingRoles={savingRoles}
           onToggleAdmin={handleToggleAdmin}
         />
-
-        <CharactersList
-          characters={user.characters || []}
-          classes={classes}
-          fetchServerName={fetchServerName}
-          onEditCharacter={handleEditCharacter}
-          onDeleteCharacter={(charId) => setDeleteCharId(charId)}
-        />
       </div>
-
-      {/* Modal de edição de personagem */}
-      <PlayerCharacterModal
-        isOpen={charModalOpen}
-        onClose={closeCharModal}
-        onSave={handleSaveCharacter}
-        onIconDeleted={handleDeleteCharacterIcon}
-        initialData={editingChar}
-        classes={classes}
-        servers={servers}
-      />
 
       {/* Modal de confirmação de alteração de admin */}
       <ConfirmationModal
@@ -120,18 +87,6 @@ export default function UserDetailPage() {
         cancelText="Cancelar"
         variant={roles.includes('admin') ? 'danger' : 'warning'}
         loading={savingRoles}
-      />
-
-      {/* Modal de confirmação de exclusão de personagem */}
-      <ConfirmationModal
-        isOpen={!!deleteCharId}
-        onClose={() => setDeleteCharId(null)}
-        onConfirm={handleDeleteCharacter}
-        title="Excluir Personagem"
-        message="Tem certeza que deseja excluir este personagem? Esta ação não pode ser desfeita."
-        confirmText="Excluir"
-        cancelText="Cancelar"
-        variant="danger"
       />
     </BaseLayout>
   );
