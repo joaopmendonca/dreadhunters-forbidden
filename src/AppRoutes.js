@@ -29,6 +29,7 @@ import Logs from './pages/Logs';
 import PlayableCharacters from './pages/PlayableCharacters';
 import QuestActionTypes from './pages/QuestActionTypes';
 import Quests from './pages/Quests';
+import QuickMessages from './pages/QuickMessages';
 import Roles from './pages/Roles';
 import Servers from './pages/Servers';
 import Settings from './pages/Settings';
@@ -124,6 +125,7 @@ export default function AppRoutes() {
             <Route path="/servers"     element={<Servers />} />
             <Route path="/forbidden-book" element={<ForbiddenBook />} />
             <Route path="/settings"    element={<Settings />} />
+            <Route path="/quick-messages" element={<QuickMessages />} />
             <Route path="/users/:id"   element={<UserDetail />} />
 
             {/* Rota fallback: redireciona ao dashboard */}

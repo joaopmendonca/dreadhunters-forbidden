@@ -9,6 +9,7 @@ import {
     FaChevronDown,
     FaClipboardList,
     FaCoins,
+    FaComments,
     FaCrosshairs,
     FaHeart,
     FaMapMarkedAlt,
@@ -72,6 +73,7 @@ const GROUPS = [
     label: 'Sistema',
     links: [
       { to: '/settings',       label: 'Configurações', icon: <FaUserShield /> },
+      { to: '/quick-messages', label: 'Mensagens Rápidas', icon: <FaComments /> },
       { to: '/forbidden-book', label: 'Forbidden Book', icon: <FaBook /> },
       { to: '/logs',           label: 'Logs',         icon: <FaClipboardList /> },
       { to: '/servers',        label: 'Servidores',   icon: <FaServer /> },

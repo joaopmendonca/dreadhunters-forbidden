@@ -27,8 +27,32 @@ export const CONFIG_DEFAULTS = {
   enemyTypeMultiplierBoss: 3.33,
   minutesPerUnit: 1,
   questQueueSize: 3,
-  movementSpeedStatKey: 'dex'
+  movementSpeedStatKey: 'dex',
+  // === CHAT (Sistema de Chat, Amizades e Party) ===
+  chatGeneralEnabled: true,
+  chatGeneralMaxMessageLength: 200,
+  chatGeneralCooldownSeconds: 3,
+  chatGeneralBannedWords: [],
+  chatGeneralMutedCanRead: true,
+  chatGeneralMode: 'livre',
+  dmAllowNonFriends: false,
+  dmAdminSessionTimeoutMinutes: 15,
+  dmMaxMessageLength: 200,
+  dmCooldownSeconds: 3,
+  dmMode: 'livre',
+  partyMaxSize: 4,
+  partyAllowNonFriendInvites: true,
+  partyInviteExpirationMinutes: 5,
+  partyMode: 'livre',
+  // === AMIZADES ===
+  maxFriendsPerPlayer: 100,
+  friendRequestCooldownHours: 24
 };
+
+const MESSAGE_MODE_OPTIONS = [
+  { value: 'livre', label: 'Livre (texto digitado)' },
+  { value: 'pre-configurada', label: 'Mensagens rápidas (pré-configuradas)' },
+];
 
 export const SETTINGS_SECTIONS = [
   {
@@ -204,6 +228,132 @@ export const SETTINGS_SECTIONS = [
         min: 0.1,
         step: 0.01,
         helpText: 'Multiplicador de pontos para inimigos do tipo Boss',
+      },
+    ],
+  },
+  {
+    id: 'chat',
+    icon: 'FaComments',
+    title: 'Chat Geral e Mensagens Privadas',
+    fields: [
+      {
+        key: 'chatGeneralEnabled',
+        label: 'Chat Geral Habilitado',
+        type: 'checkbox',
+        helpText: 'Liga/desliga o canal de chat geral (global) para todos os jogadores.',
+      },
+      {
+        key: 'chatGeneralMode',
+        label: 'Modo de Mensagem — Chat Geral',
+        type: 'select',
+        options: MESSAGE_MODE_OPTIONS,
+        helpText: 'Livre: o jogador digita. Mensagens rápidas: só opções cadastradas no módulo "Mensagens Rápidas".',
+      },
+      {
+        key: 'chatGeneralMaxMessageLength',
+        label: 'Tamanho Máx. de Mensagem (Geral)',
+        type: 'number',
+        min: 1,
+      },
+      {
+        key: 'chatGeneralCooldownSeconds',
+        label: 'Cooldown Anti-Spam (Geral, segundos)',
+        type: 'number',
+        min: 0,
+      },
+      {
+        key: 'chatGeneralBannedWords',
+        label: 'Palavras Filtradas (Geral)',
+        type: 'textList',
+        helpText: 'Lista básica de palavras bloqueadas no chat geral, separadas por vírgula.',
+      },
+      {
+        key: 'chatGeneralMutedCanRead',
+        label: 'Jogador Mutado Pode Ler',
+        type: 'checkbox',
+        helpText: 'Se desligado, jogador mutado/banido do chat não vê nem as mensagens dos outros.',
+      },
+      {
+        key: 'dmMode',
+        label: 'Modo de Mensagem — Privado (DM)',
+        type: 'select',
+        options: MESSAGE_MODE_OPTIONS,
+        helpText: 'Aplica-se às mensagens do jogador; o admin sempre digita livre, mesmo nesse modo.',
+      },
+      {
+        key: 'dmAllowNonFriends',
+        label: 'Permitir DM entre Não-Amigos',
+        type: 'checkbox',
+        helpText: 'Quando desligado, DM só funciona entre jogadores que já são amigos.',
+      },
+      {
+        key: 'dmAdminSessionTimeoutMinutes',
+        label: 'Timeout de Inatividade (Admin → Jogador, minutos)',
+        type: 'number',
+        min: 1,
+        helpText: 'Após esse tempo sem atividade, a janela de atendimento aberta pelo admin fecha sozinha.',
+      },
+      {
+        key: 'dmMaxMessageLength',
+        label: 'Tamanho Máx. de Mensagem (DM)',
+        type: 'number',
+        min: 1,
+      },
+      {
+        key: 'dmCooldownSeconds',
+        label: 'Cooldown Anti-Spam (DM, segundos)',
+        type: 'number',
+        min: 0,
+      },
+    ],
+  },
+  {
+    id: 'friendship',
+    icon: 'FaUserFriends',
+    title: 'Amizades',
+    fields: [
+      {
+        key: 'maxFriendsPerPlayer',
+        label: 'Máximo de Amigos por Jogador',
+        type: 'number',
+        min: 1,
+      },
+      {
+        key: 'friendRequestCooldownHours',
+        label: 'Cooldown para Reenviar Pedido Recusado (horas)',
+        type: 'number',
+        min: 0,
+      },
+    ],
+  },
+  {
+    id: 'party',
+    icon: 'FaUsersCog',
+    title: 'Party',
+    fields: [
+      {
+        key: 'partyMaxSize',
+        label: 'Tamanho Máximo da Party',
+        type: 'number',
+        min: 2,
+      },
+      {
+        key: 'partyAllowNonFriendInvites',
+        label: 'Permitir Convite de Não-Amigos',
+        type: 'checkbox',
+      },
+      {
+        key: 'partyInviteExpirationMinutes',
+        label: 'Expiração de Convite Pendente (minutos)',
+        type: 'number',
+        min: 1,
+      },
+      {
+        key: 'partyMode',
+        label: 'Modo de Mensagem — Chat de Party',
+        type: 'select',
+        options: MESSAGE_MODE_OPTIONS,
+        helpText: 'Independente dos modos de Chat Geral e Privado.',
       },
     ],
   },
