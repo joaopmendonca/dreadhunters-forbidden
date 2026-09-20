@@ -80,6 +80,14 @@
   cursor: not-allowed;
 }
 
+/* <select>: o navegador/SO costuma ignorar o background do elemento pai ao
+   renderizar a lista de <option> (fica branco sobre texto claro). Forçar
+   explicitamente aqui evita o texto ilegível. */
+select.input option {
+  background: var(--dark-400);
+  color: var(--light);
+}
+
 .checkboxRow {
   display: flex;
   flex-direction: row;
