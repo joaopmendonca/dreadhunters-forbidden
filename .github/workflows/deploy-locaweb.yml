@@ -9,6 +9,8 @@ on:
       - 'public/**'
       - 'package.json'
       - 'package-lock.json'
+      - '.env'
+      - '.env.production'
       - '.github/workflows/deploy-locaweb.yml'
   workflow_dispatch:
 
