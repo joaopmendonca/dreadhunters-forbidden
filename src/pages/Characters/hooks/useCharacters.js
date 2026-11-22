@@ -77,34 +77,43 @@ export function useCharacters() {
     }
   };
 
-  const handleSave = async (data) => {
-    let payload;
-    if (data instanceof FormData) {
-      payload = data;
-      payload.set('class', data.get('classId'));
-      payload.delete('classId');
-    } else {
-      payload = { ...data, class: data.classId };
-    }
+  // Dados do NPC vão sempre como JSON; o ícone (opcional) é enviado depois,
+  // em POST /characters/:id/icon. O id é explícito, nunca lido do corpo.
+  const handleSave = async (data, iconFile = null) => {
+    const { _id: id, classId, iconUrl, ...fields } = data;
+    const payload = { ...fields, class: classId };
 
     try {
-      if (data._id) {
-        await api.put(`/characters/${data._id}`, payload, {
-          headers:
-            data instanceof FormData
-              ? { 'Content-Type': 'multipart/form-data' }
-              : {}
-        });
-        enqueueSnackbar('NPC atualizado com sucesso.', { variant: 'success' });
-      } else {
-        await api.post('/characters', payload, {
-          headers:
-            data instanceof FormData
-              ? { 'Content-Type': 'multipart/form-data' }
-              : {}
-        });
-        enqueueSnackbar('NPC criado com sucesso.', { variant: 'success' });
+      const res = id
+        ? await api.put(`/characters/${id}`, payload)
+        : await api.post('/characters', payload);
+      const savedId = id || res.data?._id;
+
+      if (iconFile) {
+        try {
+          const form = new FormData();
+          form.append('icon', iconFile);
+          await api.post(`/characters/${savedId}/icon`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+          });
+        } catch (iconErr) {
+          if (iconErr.response?.status === 401) { logout(); return; }
+          enqueueSnackbar(
+            `NPC ${id ? 'atualizado' : 'criado'}, mas o envio da imagem falhou: ` +
+              (iconErr.response?.data?.message || 'erro desconhecido') +
+              '. Abra o NPC e envie a imagem novamente.',
+            { variant: 'warning' }
+          );
+          setModalOpen(false);
+          fetchData();
+          return;
+        }
       }
+
+      enqueueSnackbar(
+        id ? 'NPC atualizado com sucesso.' : 'NPC criado com sucesso.',
+        { variant: 'success' }
+      );
       setModalOpen(false);
       fetchData();
     } catch (err) {

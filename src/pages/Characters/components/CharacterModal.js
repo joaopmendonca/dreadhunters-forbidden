@@ -227,32 +227,7 @@ export default function CharacterModal({
     e.preventDefault();
     setSaving(true);
     try {
-      let payload;
-      if (file) {
-        payload = new FormData();
-        Object.entries(form).forEach(([key, val]) => {
-          if (key === 'iconUrl') return;
-          if (key === 'classId') {
-            if (val) payload.append('class', val);
-            return;
-          }
-          if (key === 'stats') {
-            payload.append('stats', JSON.stringify(val));
-            return;
-          }
-          payload.append(key, val);
-        });
-        payload.append('type', 'npc');
-        payload.append('icon', file);
-      } else {
-        payload = {
-          ...form,
-          type: 'npc',
-          ...(form.classId ? { class: form.classId } : {})
-        };
-        delete payload.classId;
-      }
-      await onSave(payload);
+      await onSave({ ...form, type: 'npc' }, file);
       onClose();
     } catch {
       // Erro já tratado pelo hook useCharacters
