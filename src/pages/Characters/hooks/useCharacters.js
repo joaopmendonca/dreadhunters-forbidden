@@ -81,7 +81,8 @@ export function useCharacters() {
   // em POST /characters/:id/icon. O id é explícito, nunca lido do corpo.
   const handleSave = async (data, iconFile = null) => {
     const { _id: id, classId, iconUrl, ...fields } = data;
-    const payload = { ...fields, class: classId };
+    // Classe é opcional: sem classe vai null (string vazia não é um id válido).
+    const payload = { ...fields, class: classId || null };
 
     try {
       const res = id
