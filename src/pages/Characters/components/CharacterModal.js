@@ -11,6 +11,7 @@ import TextInput from '../../../shared/components/TextInput';
 import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import useServerConfig from '../../../shared/hooks/useServerConfig';
 import useStatus from '../../../shared/hooks/useStatus';
+import { GENDERS } from '../../../shared/constants/gender';
 import styles from '../styles/CharacterModal.module.css';
 
 const emptyForm = {
@@ -301,11 +302,7 @@ export default function CharacterModal({
                     <Select
                       value={form.gender}
                       onChange={(val) => setForm({ ...form, gender: val })}
-                      options={[
-                        { value: 'male', label: 'Masculino' },
-                        { value: 'female', label: 'Feminino' },
-                        { value: 'other', label: 'Outro' }
-                      ]}
+                      options={GENDERS}
                       disabled={saving}
                     />
                   </div>

@@ -16,11 +16,7 @@ export const UNLOCK_TYPES = [
   { value: 'event', label: 'Evento' },
 ];
 
-export const GENDERS = [
-  { value: 'male', label: 'Masculino' },
-  { value: 'female', label: 'Feminino' },
-  { value: 'other', label: 'Outro' },
-];
+export { GENDERS } from '../../../shared/constants/gender';
 
 export const MESSAGES = {
   FETCH_ERROR: 'Falha ao carregar personagens jogáveis.',

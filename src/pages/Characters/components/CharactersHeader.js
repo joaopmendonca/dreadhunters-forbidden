@@ -33,7 +33,7 @@ export default function CharactersHeader({
       id: cls._id,
       icon: '⚔️',
       label: cls.name,
-      count: characters.filter(ch => ch.class === cls._id).length,
+      count: characters.filter(ch => ch.classId === cls._id).length,
       active: filterClass === cls._id,
       onClick: () => onFilterChange(cls._id)
     }))
@@ -45,7 +45,7 @@ export default function CharactersHeader({
         { icon: <FaUsers />, value: totalCount, label: 'Total' },
         ...classes.slice(0, 4).map(cls => ({
           icon: '⚔️',
-          value: characters.filter(ch => ch.class === cls._id).length,
+          value: characters.filter(ch => ch.classId === cls._id).length,
           label: cls.name
         }))
       ]}

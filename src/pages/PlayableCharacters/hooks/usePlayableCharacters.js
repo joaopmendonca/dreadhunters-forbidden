@@ -1,5 +1,6 @@
 // src/pages/PlayableCharacters/hooks/usePlayableCharacters.js
 
+import { normalizeGender } from '../../../shared/constants/gender';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
@@ -116,7 +117,7 @@ export function usePlayableCharacters() {
           history: row.history?.trim() || '',
           class: classId,
           baseLevel: parseInt(row.baseLevel, 10) || 1,
-          gender: row.gender?.trim() || 'male',
+          gender: normalizeGender(row.gender),
           unlockRule: { type: row.unlockType?.trim() || 'starter' },
         };
         await api.post('/character-templates', payload);

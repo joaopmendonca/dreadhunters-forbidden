@@ -1,5 +1,6 @@
 // src/pages/Characters/hooks/useCharacters.js
 
+import { normalizeGender } from '../../../shared/constants/gender';
 import { useState, useCallback, useEffect, useContext } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
@@ -158,7 +159,7 @@ export function useCharacters() {
           name: npc.name,
           description: npc.description || '',
           type: 'npc',
-          gender: npc.gender || 'male',
+          gender: normalizeGender(npc.gender),
           hp: npc.hp || 100,
           mp: npc.mp || 50
         };

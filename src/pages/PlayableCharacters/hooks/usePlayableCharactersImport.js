@@ -1,5 +1,6 @@
 // src/pages/PlayableCharacters/hooks/usePlayableCharactersImport.js
 
+import { normalizeGender } from '../../../shared/constants/gender';
 import { useFieldDefinitions } from '../../../shared/components/GenericCSVImport/hooks';
 
 export function usePlayableCharactersImport() {
@@ -29,7 +30,7 @@ export function usePlayableCharactersImport() {
     name: row.name?.trim(),
     class: row.class?.trim(),
     baseLevel: parseInt(row.baseLevel, 10) || 1,
-    gender: row.gender?.trim() || 'male',
+    gender: normalizeGender(row.gender),
     unlockType: row.unlockType?.trim() || 'starter',
     description: row.description?.trim() || '',
     history: row.history?.trim() || '',

@@ -77,14 +77,21 @@ export const exportCharactersToCSV = (characters) => {
 export const filterCharacters = (characters, searchName, filterClass) => {
   return characters.filter(
     (ch) =>
-      (!filterClass || ch.class === filterClass) &&
+      (!filterClass || ch.classId === filterClass) &&
       ch.name.toLowerCase().includes(searchName.toLowerCase())
   );
 };
 
+// O backend devolve `class` populado ({ _id, name }) ou, em registros antigos, só o id.
+const classIdOf = (value) => (value && typeof value === 'object' ? value._id : value) || '';
+
 export const mapCharactersWithClass = (characters, classes) => {
-  return characters.map((ch) => ({
-    ...ch,
-    className: classes.find((c) => c._id === ch.class)?.name || '—'
-  }));
+  return characters.map((ch) => {
+    const classId = classIdOf(ch.class);
+    return {
+      ...ch,
+      classId,
+      className: classes.find((c) => c._id === classId)?.name || ch.class?.name || '—'
+    };
+  });
 };

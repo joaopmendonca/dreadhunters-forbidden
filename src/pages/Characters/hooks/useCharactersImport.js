@@ -1,5 +1,6 @@
 // src/pages/Characters/hooks/useCharactersImport.js
 
+import { normalizeGender } from '../../../shared/constants/gender';
 import { useFieldDefinitions } from '../../../shared/components/GenericCSVImport/hooks';
 
 export function useCharactersImport() {
@@ -55,7 +56,7 @@ export function useCharactersImport() {
     return {
       name: npc.name?.trim(),
       class: npc.class?.trim(),
-      gender: npc.gender?.trim() || 'male',
+      gender: normalizeGender(npc.gender),
       description: npc.description?.trim() || '',
       type: 'npc',
       hp: parseInt(npc.hp) || 100,

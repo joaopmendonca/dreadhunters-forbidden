@@ -2,7 +2,7 @@
 
 export const ITEMS_PER_PAGE = 10;
 
-export const DEFAULT_GENDER = 'male';
+export { DEFAULT_GENDER } from '../../../shared/constants/gender';
 
 export const CSV_HEADERS = {
   TEMPLATE: 'name,description,class,level,gender',
