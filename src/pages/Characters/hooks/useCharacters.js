@@ -4,6 +4,7 @@ import { normalizeGender } from '../../../shared/constants/gender';
 import { useState, useCallback, useEffect, useContext } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { AuthContext } from '../../../shared/contexts/AuthContext';
 import {
   exportCharactersToCSV,
@@ -78,44 +79,19 @@ export function useCharacters() {
     }
   };
 
-  // Dados do NPC vão sempre como JSON; o ícone (opcional) é enviado depois,
-  // em POST /characters/:id/icon. O id é explícito, nunca lido do corpo.
-  const handleSave = async (data, iconFile = null) => {
-    const { _id: id, classId, iconUrl, ...fields } = data;
+  // Dados do NPC vão como JSON; a imagem (pendente até Salvar) é enviada/removida
+  // depois pelo contrato de imagem. O id é explícito, nunca lido do corpo.
+  const handleSave = async (data, id, images) => {
+    const { _id, classId, iconUrl, ...fields } = data;
     // Classe é opcional: sem classe vai null (string vazia não é um id válido).
     const payload = { ...fields, class: classId || null };
 
     try {
-      const res = id
-        ? await api.put(`/characters/${id}`, payload)
-        : await api.post('/characters', payload);
-      const savedId = id || res.data?._id;
-
-      if (iconFile) {
-        try {
-          const form = new FormData();
-          form.append('icon', iconFile);
-          await api.post(`/characters/${savedId}/icon`, form, {
-            headers: { 'Content-Type': 'multipart/form-data' }
-          });
-        } catch (iconErr) {
-          if (iconErr.response?.status === 401) { logout(); return; }
-          enqueueSnackbar(
-            `NPC ${id ? 'atualizado' : 'criado'}, mas o envio da imagem falhou: ` +
-              (iconErr.response?.data?.message || 'erro desconhecido') +
-              '. Abra o NPC e envie a imagem novamente.',
-            { variant: 'warning' }
-          );
-          setModalOpen(false);
-          fetchData();
-          return;
-        }
-      }
-
-      enqueueSnackbar(
-        id ? 'NPC atualizado com sucesso.' : 'NPC criado com sucesso.',
-        { variant: 'success' }
-      );
+      const { failures } = await saveWithImages(api, 'characters', { id, data: payload, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? 'NPC atualizado com sucesso.' : 'NPC criado com sucesso.',
+        label: 'NPC', isNew: !id, failures
+      });
       setModalOpen(false);
       fetchData();
     } catch (err) {
@@ -208,15 +184,6 @@ export function useCharacters() {
     setPage(0);
   };
 
-  const handleIconDeleted = async (id) => {
-    try {
-      await api.delete(`/characters/${id}/icon`);
-      fetchData();
-    } catch (err) {
-      enqueueSnackbar('Erro ao remover ícone', { variant: 'error' });
-    }
-  };
-
   // Filtros e paginação
   const filtered = filterCharacters(characters, searchName, filterClass);
   const pageCount = Math.ceil(filtered.length / ITEMS_PER_PAGE);
@@ -244,7 +211,6 @@ export function useCharacters() {
     handleExportCSV,
     handleSearch,
     handleFilterChange,
-    handleIconDeleted,
     fetchData,
     filtered,
     pageItems,

@@ -1,6 +1,7 @@
 // src/pages/Classes/components/ClassCard.js
 
 import React, { useState, Suspense, lazy } from 'react';
+import SmartImage from '../../../shared/components/SmartImage';
 import { FaSitemap, FaEdit, FaTrash } from 'react-icons/fa';
 import StatsRadarChart from '../../../shared/components/StatsRadarChart';
 import { buildIconSrc } from '../utils';
@@ -26,7 +27,7 @@ export default function ClassCard({ cls, statsList, onEdit, onDelete }) {
               className={styles.heroBg} 
               style={{ backgroundImage: `url(${buildIconSrc(cls.artworkUrl, baseURL)})` }}
             />
-            <img 
+            <SmartImage 
               src={buildIconSrc(cls.artworkUrl, baseURL)} 
               alt={cls.name} 
               className={styles.heroImg}
@@ -35,7 +36,7 @@ export default function ClassCard({ cls, statsList, onEdit, onDelete }) {
         ) : (
           <div className={styles.heroPlaceholder}>
             {cls.iconUrl ? (
-              <img src={buildIconSrc(cls.iconUrl, baseURL)} alt="" className={styles.heroIcon} />
+              <SmartImage src={buildIconSrc(cls.iconUrl, baseURL)} alt="" className={styles.heroIcon} />
             ) : (
               <span className={styles.heroEmoji}>⚔️</span>
             )}
@@ -46,7 +47,7 @@ export default function ClassCard({ cls, statsList, onEdit, onDelete }) {
         <div className={styles.heroOverlay}>
           <div className={styles.heroInfo}>
             {cls.iconUrl && (
-              <img src={buildIconSrc(cls.iconUrl, baseURL)} alt="" className={styles.classIcon} />
+              <SmartImage src={buildIconSrc(cls.iconUrl, baseURL)} alt="" className={styles.classIcon} />
             )}
             <div className={styles.heroText}>
               <h3 className={styles.className}>{cls.name}</h3>

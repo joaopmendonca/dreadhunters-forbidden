@@ -2,12 +2,12 @@
 
 import { useSnackbar } from 'notistack';
 import { useEffect, useState } from 'react';
-import { FaMinus, FaPlus, FaTrash, FaChartBar } from 'react-icons/fa';
+import { FaMinus, FaPlus, FaChartBar } from 'react-icons/fa';
 
 import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/Modal';
 import Button from '../../../shared/components/Button';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import Select from '../../../shared/components/Select';
 import TextArea from '../../../shared/components/TextArea';
 import TextInput from '../../../shared/components/TextInput';
@@ -31,7 +31,6 @@ export default function ClassModal({
   isOpen,
   onClose,
   onSave,
-  onIconDeleted,
   initialData = {},
   rolesList = [],
   skillsList = []
@@ -55,43 +54,14 @@ export default function ClassModal({
     colorTheme: '#ffffff',
     artworkUrl: ''
   });
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
-  const [artworkFile, setArtworkFile] = useState(null);
-  const [previewArtworkUrl, setPreviewArtworkUrl] = useState('');
+  const icon = useImageField(initialData?.iconUrl, initialData?._id);
+  const artwork = useImageField(initialData?.artworkUrl, initialData?._id);
   const [saving, setSaving] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [confirmArtworkOpen, setConfirmArtworkOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [derivedStats, setDerivedStats] = useState({});
 
   useEffect(() => {
     if (!isOpen) return;
     
-    const normalizePreviewUrl = (u) => {
-      if (!u) return '';
-      try {
-        if (/^https?:\/\//i.test(u) || /^\/\//.test(u)) {
-          const basePublic = api.defaults.baseURL.replace(/\/api\/?$/, '');
-          try {
-            const parsed = new URL(u);
-            if (parsed.pathname && parsed.pathname.startsWith('/uploads')) {
-              return `${basePublic}${parsed.pathname}${parsed.search || ''}`;
-            }
-            const publicOrigin = (new URL(basePublic)).origin;
-            if (parsed.origin === publicOrigin) return u;
-            return u;
-          } catch (e) {
-            return u;
-          }
-        }
-      } catch (e) {
-        // continue para paths relativos
-      }
-      const path = u.startsWith('/') ? u : `/${u}`;
-      return `${api.defaults.baseURL.replace(/\/api\/?$/, '')}${path}`;
-    };
-
     // Inicializar stats baseado nos Status disponíveis
     const initStats = () => {
       if (!baseStatus.length) return {};
@@ -135,10 +105,8 @@ export default function ClassModal({
       skillSlots: initialData?.skillSlots || 3,
       colorTheme: initialData?.colorTheme || '#ffffff'
     });
-    setIconFile(null);
-    setPreviewUrl(normalizePreviewUrl(initialData?.iconUrl || ''));
-    setArtworkFile(null);
-    setPreviewArtworkUrl(normalizePreviewUrl(initialData?.artworkUrl || ''));
+    icon.reset();
+    artwork.reset();
   }, [initialData?._id, isOpen, baseStatus]);
 
   // Buscar stats calculados da API sempre que baseStats mudar
@@ -219,95 +187,11 @@ export default function ClassModal({
     crit_dmg: 'Dano Crítico'
   };
 
-  const handleFileChange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIconFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const handleArtworkChange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setArtworkFile(file);
-    setPreviewArtworkUrl(URL.createObjectURL(file));
-  };
-
-  const performDeleteIcon = async () => {
-    if (!form._id) {
-      setIconFile(null);
-      setPreviewUrl('');
-      setForm(f => ({ ...f, iconUrl: '' }));
-      setConfirmOpen(false);
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/classes/${form._id}/icon`);
-      enqueueSnackbar('Ícone removido', { variant: 'success' });
-      setIconFile(null);
-      setPreviewUrl('');
-      setForm(f => ({ ...f, iconUrl: '' }));
-      onIconDeleted?.();
-    } catch {
-      enqueueSnackbar('Erro ao remover ícone', { variant: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirmOpen(false);
-    }
-  };
-
-  const performDeleteArtwork = async () => {
-    if (!form._id) {
-      setArtworkFile(null);
-      setPreviewArtworkUrl('');
-      setForm(f => ({ ...f, artworkUrl: '' }));
-      setConfirmArtworkOpen(false);
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/classes/${form._id}/artwork`);
-      enqueueSnackbar('Artwork removido', { variant: 'success' });
-      setArtworkFile(null);
-      setPreviewArtworkUrl('');
-      setForm(f => ({ ...f, artworkUrl: '' }));
-      onIconDeleted?.();
-    } catch {
-      enqueueSnackbar('Erro ao remover artwork', { variant: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirmArtworkOpen(false);
-    }
-  };
-
   const handleSubmit = async e => {
     e.preventDefault();
     setSaving(true);
 
     try {
-      const fd = new FormData();
-
-      // se estiver editando, inclua o _id
-      if (form._id) {
-        fd.append('_id', form._id);
-      }
-
-      // campos básicos
-      fd.append('name', form.name);
-      fd.append('description', form.description);
-      fd.append('role', form.role);
-
-      fd.append('baseStats', JSON.stringify(form.baseStats));
-      
-      // recursos e metadados adicionais
-      fd.append('resourceType', form.resourceType || 'none');
-      fd.append('resourceBase', String(form.resourceBase || 0));
-      fd.append('resourceRegen', String(form.resourceRegen || 0));
-      fd.append('skillSlots', String(form.skillSlots || 0));
-      fd.append('colorTheme', form.colorTheme || '#ffffff');
-      
-      // Skill Tree roots
       const skillTreeRoots = form.skillTreeRoots
         .filter(r => r.skill)
         .map(r => ({
@@ -317,20 +201,22 @@ export default function ClassModal({
           prerequisites: [],
           children: []
         }));
-      fd.append('skillTree', JSON.stringify({ roots: skillTreeRoots }));
 
-      // arquivo de ícone, se houver
-      if (iconFile) {
-        fd.append('icon', iconFile);
-      }
+      const payload = {
+        name: form.name,
+        description: form.description,
+        role: form.role,
+        baseStats: JSON.stringify(form.baseStats),
+        resourceType: form.resourceType || 'none',
+        resourceBase: Number(form.resourceBase) || 0,
+        resourceRegen: Number(form.resourceRegen) || 0,
+        skillSlots: Number(form.skillSlots) || 0,
+        colorTheme: form.colorTheme || '#ffffff',
+        skillTree: JSON.stringify({ roots: skillTreeRoots })
+      };
 
-      // arquivo de artwork, se houver
-      if (artworkFile) {
-        fd.append('artwork', artworkFile);
-      }
-
-      // chama a função passada via props
-      await onSave(fd);
+      // chama a função passada via props (imagens pendentes vão junto)
+      await onSave(payload, form._id, { icon: icon.change, artwork: artwork.change });
 
       // fecha o modal se der tudo certo
       onClose();
@@ -351,30 +237,6 @@ export default function ClassModal({
 
   return (
     <>
-      <ConfirmationModal
-        isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        title="Remover Ícone"
-        message="Tem certeza que deseja excluir o ícone da classe?"
-        cancelText="Cancelar"
-        confirmText="Sim, excluir"
-        onConfirm={performDeleteIcon}
-        isLoading={deleting}
-        confirmDanger={true}
-      />
-
-      <ConfirmationModal
-        isOpen={confirmArtworkOpen}
-        onClose={() => setConfirmArtworkOpen(false)}
-        title="Remover Artwork"
-        message="Tem certeza que deseja excluir o artwork da classe?"
-        cancelText="Cancelar"
-        confirmText="Sim, excluir"
-        onConfirm={performDeleteArtwork}
-        isLoading={deleting}
-        confirmDanger={true}
-      />
-
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -431,26 +293,12 @@ export default function ClassModal({
                 <div className={styles.photosRow} style={{ marginTop: '0.5rem' }}>
                   <div className={styles.field}>
                     <label>Ícone</label>
-                    <PhotoInput
-                      file={iconFile}
-                      previewUrl={previewUrl}
-                      onFileChange={handleFileChange}
-                      onRemove={() => setConfirmOpen(true)}
-                      placeholderLabel="Escolher ícone"
-                      disabled={saving}
-                    />
+                    <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
                   </div>
 
                   <div className={styles.field}>
                     <label>Artwork</label>
-                    <PhotoInput
-                      file={artworkFile}
-                      previewUrl={previewArtworkUrl}
-                      onFileChange={handleArtworkChange}
-                      onRemove={() => setConfirmArtworkOpen(true)}
-                      placeholderLabel="Escolher artwork"
-                      disabled={saving}
-                    />
+                    <ImageField field={artwork} placeholderLabel="Escolher artwork" disabled={saving} busy={saving} />
                   </div>
                 </div>
 

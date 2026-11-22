@@ -37,7 +37,6 @@ export default function CharactersPage() {
     handleExportCSV,
     handleSearch,
     handleFilterChange,
-    handleIconDeleted,
     fetchData,
     filtered,
     pageItems,
@@ -106,7 +105,6 @@ export default function CharactersPage() {
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
             onSave={handleSave}
-            onIconDeleted={handleIconDeleted}
             initialData={editingCharacter}
             classes={classes}
           />

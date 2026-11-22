@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
 import { MESSAGES } from '../constants';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 
 export default function useCurrency() {
   const [currencyList, setCurrencyList] = useState([]);
@@ -34,32 +35,19 @@ export default function useCurrency() {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/currency/${id}`, formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_UPDATE, { variant: 'success' });
-      } else {
-        await api.post('/currency', formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_CREATE, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'currency', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.SAVE_SUCCESS_UPDATE : MESSAGES.SAVE_SUCCESS_CREATE,
+        label: 'Moeda', isNew: !id, failures
+      });
       fetchCurrencies();
     } catch (err) {
       enqueueSnackbar(
         err.response?.data?.message || MESSAGES.SAVE_ERROR,
         { variant: 'error' }
       );
-      throw err;
-    }
-  };
-
-  const handleDeleteIcon = async (id) => {
-    try {
-      await api.delete(`/currency/${id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      fetchCurrencies();
-    } catch (err) {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
       throw err;
     }
   };
@@ -140,7 +128,6 @@ export default function useCurrency() {
     fetchCurrencies,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleImportCurrencies,
     handleExportCSV,
     handleDownloadTemplate

@@ -21,6 +21,9 @@ export default function Button({
 
   return (
     <button
+      // Dentro de <form>, <button> sem type vira submit: o padrão é button (Cancelar,
+      // remover linha etc. nunca enviam o formulário). Quem precisa passa type="submit".
+      type="button"
       className={`${styles.button} ${className}`}
       style={style}
       onClick={onClick}

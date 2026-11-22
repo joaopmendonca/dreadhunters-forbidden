@@ -1,6 +1,7 @@
 // src/pages/ForbiddenBook/components/ChapterContent.js
 
 import { useState } from 'react';
+import SmartImage from '../../../shared/components/SmartImage';
 import { CHAPTERS, RARITY_COLORS } from '../constants';
 import api from '../../../config/api';
 import styles from '../styles/ChapterContent.module.css';
@@ -42,7 +43,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.classCard}>
       <div className={styles.classHeader}>
         {item.iconUrl ? (
-          <img src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.classImage} />
+          <SmartImage src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.classImage} />
         ) : (
           <span className={styles.classIcon}>⚔️</span>
         )}
@@ -62,7 +63,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.afflictionCard}>
       <div className={styles.afflictionHeader}>
         {item.imagemUrl ? (
-          <img src={buildIconSrc(item.imagemUrl)} alt={item.nome} className={styles.afflictionIcon} />
+          <SmartImage src={buildIconSrc(item.imagemUrl)} alt={item.nome} className={styles.afflictionIcon} />
         ) : (
           <span className={styles.afflictionPlaceholder}>☠️</span>
         )}
@@ -94,7 +95,7 @@ export default function ChapterContent({ chapter, config, data }) {
           style={{ backgroundColor: item.cor || 'var(--maroon)' }}
         >
           {item.iconeUrl ? (
-            <img src={buildIconSrc(item.iconeUrl)} alt={item.label} className={styles.damageTypeImg} />
+            <SmartImage src={buildIconSrc(item.iconeUrl)} alt={item.label} className={styles.damageTypeImg} />
           ) : (
             '🔥'
           )}
@@ -119,7 +120,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.skillCard}>
       <div className={styles.skillHeader}>
         {item.iconUrl ? (
-          <img src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.skillImage} />
+          <SmartImage src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.skillImage} />
         ) : (
           <span className={styles.skillType} data-type={item.type}>
             {item.type === 'active' ? '⚡' : item.type === 'passive' ? '🔮' : '💀'}
@@ -146,7 +147,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.itemCard}>
       <div className={styles.itemHeader}>
         {item.iconUrl ? (
-          <img src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.itemImage} />
+          <SmartImage src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.itemImage} />
         ) : (
           <span className={styles.itemPlaceholder}>🎒</span>
         )}
@@ -177,7 +178,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.enemyCard}>
       <div className={styles.enemyHeader}>
         {item.iconUrl ? (
-          <img src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.enemyImage} />
+          <SmartImage src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.enemyImage} />
         ) : (
           <span className={styles.enemyIcon}>👹</span>
         )}
@@ -196,7 +197,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.questCard}>
       <div className={styles.questHeader}>
         {item.iconUrl ? (
-          <img src={buildIconSrc(item.iconUrl)} alt={item.title || item.name} className={styles.questImage} />
+          <SmartImage src={buildIconSrc(item.iconUrl)} alt={item.title || item.name} className={styles.questImage} />
         ) : (
           <span className={styles.questIcon}>📋</span>
         )}
@@ -215,7 +216,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.locationCard}>
       <div className={styles.locationHeader}>
         {item.iconUrl ? (
-          <img src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.locationImage} />
+          <SmartImage src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.locationImage} />
         ) : (
           <span className={styles.locationIcon}>🗺️</span>
         )}
@@ -234,7 +235,7 @@ export default function ChapterContent({ chapter, config, data }) {
     <div className={styles.attributeCard}>
       <div className={styles.attributeHeader}>
         {item.iconeUrl ? (
-          <img src={buildIconSrc(item.iconeUrl)} alt={item.label} className={styles.attributeIcon} />
+          <SmartImage src={buildIconSrc(item.iconeUrl)} alt={item.label} className={styles.attributeIcon} />
         ) : (
           <span className={styles.attributePlaceholder}>📊</span>
         )}

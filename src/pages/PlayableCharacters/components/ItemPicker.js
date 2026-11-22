@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import SmartImage from '../../../shared/components/SmartImage';
 import { buildImgSrc } from '../utils';
 import styles from '../styles/PlayableCharacters.module.css';
 
@@ -81,7 +82,7 @@ export default function ItemPicker({ value, items = [], onChange, placeholder = 
           <>
             <span className={styles.itemThumb}>
               {selected.iconUrl
-                ? <img src={buildImgSrc(selected.iconUrl)} alt="" />
+                ? <SmartImage src={buildImgSrc(selected.iconUrl)} alt="" />
                 : <span className={styles.itemThumbFallback}>{selected.type === 'consumable' ? '🧪' : '🗡️'}</span>}
             </span>
             <span className={styles.itemMeta}>
@@ -118,7 +119,7 @@ export default function ItemPicker({ value, items = [], onChange, placeholder = 
               >
                 <span className={styles.itemThumb}>
                   {it.iconUrl
-                    ? <img src={buildImgSrc(it.iconUrl)} alt="" />
+                    ? <SmartImage src={buildImgSrc(it.iconUrl)} alt="" />
                     : <span className={styles.itemThumbFallback}>{it.type === 'consumable' ? '🧪' : '🗡️'}</span>}
                 </span>
                 <span className={styles.itemMeta}>

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { MESSAGES } from '../constants';
 
 export default function useQuickMessages() {
@@ -34,15 +35,13 @@ export default function useQuickMessages() {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/admin/quick-messages/${id}`, formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_UPDATE, { variant: 'success' });
-      } else {
-        await api.post('/admin/quick-messages', formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_CREATE, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'admin/quick-messages', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.SAVE_SUCCESS_UPDATE : MESSAGES.SAVE_SUCCESS_CREATE,
+        label: 'Mensagem rápida', isNew: !id, failures
+      });
       fetchQuickMessages();
     } catch (err) {
       enqueueSnackbar(

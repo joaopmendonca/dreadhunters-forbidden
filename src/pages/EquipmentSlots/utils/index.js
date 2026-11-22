@@ -1,11 +1,6 @@
-import api from '../../../config/api';
+import { imageUrl } from '../../../shared/utils/imageUrl';
 
-export const buildImageSrc = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http')) return url;
-  const baseURL = api.defaults.baseURL.replace(/\/api\/?$/, '');
-  return `${baseURL}${url}`;
-};
+export const buildImageSrc = (url) => imageUrl(url) || null;
 
 export const equipmentSlotToCSV = (slot) => ({
   key: slot.key || '',

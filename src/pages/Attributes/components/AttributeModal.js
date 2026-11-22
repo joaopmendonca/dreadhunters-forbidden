@@ -4,9 +4,9 @@ import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/M
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
 import Select from '../../../shared/components/Select';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import Button from '../../../shared/components/Button';
-import api from '../../../config/api';
 import { TIPO_OPTIONS } from '../constants';
 import styles from '../styles/AttributeModal.module.css';
 
@@ -29,8 +29,7 @@ export function AttributeModal({
     visivel: true,
     ordem: 0
   });
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const icon = useImageField(initialData.iconeUrl, initialData._id);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -46,59 +45,34 @@ export function AttributeModal({
       visivel: initialData.visivel !== undefined ? initialData.visivel : true,
       ordem: initialData.ordem || 0
     });
-    
-    if (initialData.iconeUrl) {
-      const baseURL = api.defaults.baseURL.replace(/\/api\/?$/, '');
-      const url = initialData.iconeUrl.startsWith('http') 
-        ? initialData.iconeUrl 
-        : `${baseURL}${initialData.iconeUrl}`;
-      setPreviewUrl(url);
-    } else {
-      setPreviewUrl('');
-      setIconFile(null);
-    }
+    icon.reset();
   }, [initialData, isOpen]);
 
   const handleChange = (field, val) =>
     setForm(prev => ({ ...prev, [field]: val }));
 
-  const handleFileChange = e => {
-    const f = e.target.files[0];
-    if (f) {
-      setIconFile(f);
-      setPreviewUrl(URL.createObjectURL(f));
-    }
-  };
-
-  const handleRemoveIcon = () => {
-    setIconFile(null);
-    setPreviewUrl('');
-    handleChange('iconeUrl', '');
-  };
-
   const handleSubmit = async e => {
     e.preventDefault();
     setSaving(true);
     try {
-      const fd = new FormData();
-      fd.append('nome', form.nome.trim());
-      fd.append('label', form.label.trim() || form.nome.trim());
-      fd.append('tipo', form.tipo);
-      fd.append('descricao', form.descricao.trim());
-      fd.append('unidade', form.unidade);
-      fd.append('formula', form.formula);
-      fd.append('corHex', (form.corHex || '#BCBCBC').toUpperCase());
-      fd.append('visivel', form.visivel);
-      fd.append('ordem', form.ordem);
-      if (iconFile) fd.append('icone', iconFile);
+      const payload = {
+        nome: form.nome.trim(),
+        label: form.label.trim() || form.nome.trim(),
+        tipo: form.tipo,
+        descricao: form.descricao.trim(),
+        unidade: form.unidade,
+        formula: form.formula,
+        corHex: (form.corHex || '#BCBCBC').toUpperCase(),
+        visivel: form.visivel,
+        ordem: form.ordem
+      };
 
-      await onSave(fd, initialData._id);
+      await onSave(payload, initialData._id, { icon: icon.change });
       onClose();
     } catch {
       enqueueSnackbar('Falha ao salvar atributo', { variant: 'error' });
     } finally {
       setSaving(false);
-      if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
     }
   };
 
@@ -228,14 +202,7 @@ export function AttributeModal({
 
               <div className={styles.field}>
                 <label>Ícone do Atributo</label>
-                <PhotoInput
-                  file={iconFile}
-                  previewUrl={previewUrl}
-                  onFileChange={handleFileChange}
-                  onRemove={handleRemoveIcon}
-                  disabled={saving}
-                  placeholderLabel="Escolher imagem"
-                />
+                <ImageField field={icon} placeholderLabel="Escolher imagem" disabled={saving} busy={saving} />
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { MESSAGES } from '../constants';
 
 export default function useLocations() {
@@ -33,29 +34,20 @@ export default function useLocations() {
     }
   };
 
-  const handleSave = async (fd, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/locations/${id}`, fd);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_UPDATE, { variant: 'success' });
-      } else {
-        await api.post('/locations', fd);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_CREATE, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'locations', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.SAVE_SUCCESS_UPDATE : MESSAGES.SAVE_SUCCESS_CREATE,
+        label: 'Local', isNew: !id, failures
+      });
       fetchLocations();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || MESSAGES.SAVE_ERROR, { variant: 'error' });
+      enqueueSnackbar(
+        err.response?.data?.message || MESSAGES.SAVE_ERROR,
+        { variant: 'error' }
+      );
       throw err;
-    }
-  };
-
-  const handleDeleteIcon = async id => {
-    try {
-      await api.delete(`/locations/${id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      fetchLocations();
-    } catch {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
     }
   };
 
@@ -132,7 +124,6 @@ export default function useLocations() {
     fetchLocations,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleImport,
     handleExportCSV,
     downloadTemplate,

@@ -5,13 +5,12 @@ import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/M
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
 import Select from '../../../shared/components/Select';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import Button from '../../../shared/components/Button';
 import IconButton from '../../../shared/components/IconButton';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import useStatus from '../../../shared/hooks/useStatus';
 import useServerConfig from '../../../shared/hooks/useServerConfig';
-import api from '../../../config/api';
 import { TYPE_OPTIONS, TYPE_MULTIPLIERS, MESSAGES } from '../constants';
 import styles from '../styles/EnemyModal.module.css';
 
@@ -19,7 +18,6 @@ export default function EnemyModal({
   isOpen, 
   onClose, 
   onSave, 
-  onIconDeleted, 
   initialData = {},
   items = [],
   currencies = []
@@ -42,11 +40,8 @@ export default function EnemyModal({
     experienceReward: 0
   });
 
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const icon = useImageField(initialData.iconUrl, initialData._id);
   const [saving, setSaving] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   // Calcula pontos máximos baseado no tipo e nível
   const enemyType = form.type || 'normal';
@@ -157,8 +152,7 @@ export default function EnemyModal({
       iconUrl: initialData.iconUrl || '',
       experienceReward: initialData.xpReward || 0
     });
-    setIconFile(null);
-    setPreviewUrl(initialData.iconUrl || '');
+    icon.reset();
   }, [initialData, isOpen, baseStatus]);
 
   const changeField = (field, value) => setForm(f => ({ ...f, [field]: value }));
@@ -175,37 +169,6 @@ export default function EnemyModal({
       ...prev,
       stats: { ...prev.stats, [statName]: newValue }
     }));
-  };
-
-  const handleFileChange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIconFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const performDeleteIcon = async () => {
-    if (!form._id) {
-      setIconFile(null);
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-      setConfirmOpen(false);
-      onIconDeleted?.();
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/enemies/${form._id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-      onIconDeleted?.();
-    } catch {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirmOpen(false);
-    }
   };
 
   const handleSubmit = async e => {
@@ -226,15 +189,14 @@ export default function EnemyModal({
 
     setSaving(true);
     try {
-      const fd = new FormData();
-      if (form._id) fd.append('_id', form._id);
-      fd.append('name', form.name);
-      fd.append('description', form.description);
-      fd.append('type', form.type);
-      fd.append('level', form.level);
-      fd.append('stats', JSON.stringify(normalizeStats(form.stats)));
-      fd.append('xpReward', form.experienceReward);
-      if (form.artworkUrl) fd.append('artworkUrl', form.artworkUrl);
+      const payload = {};
+      payload.name = form.name;
+      payload.description = form.description;
+      payload.type = form.type;
+      payload.level = form.level;
+      payload.stats = JSON.stringify(normalizeStats(form.stats));
+      payload.xpReward = form.experienceReward;
+      if (form.artworkUrl) payload.artworkUrl = form.artworkUrl;
 
       if (form.loot.length > 0) {
         // Mapear para os campos esperados pelo backend
@@ -244,7 +206,7 @@ export default function EnemyModal({
           minQty: l.minQuantity,
           maxQty: l.maxQuantity
         }));
-        fd.append('lootTable', JSON.stringify(lootData));
+        payload.lootTable = JSON.stringify(lootData);
       }
       if (form.currencyLoot.length > 0) {
         // Mapear para os campos esperados pelo backend
@@ -253,12 +215,10 @@ export default function EnemyModal({
           minQty: c.minAmount,
           maxQty: c.maxAmount
         }));
-        fd.append('currencyLoot', JSON.stringify(currencyData));
+        payload.currencyLoot = JSON.stringify(currencyData);
       }
 
-      if (iconFile) fd.append('icon', iconFile);
-
-      await onSave(fd, form._id);
+      await onSave(payload, form._id, { icon: icon.change });
       onClose();
     } catch {
       // Error handled in hook
@@ -314,17 +274,6 @@ export default function EnemyModal({
 
   return (
     <>
-      <ConfirmationModal
-        isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        icon={FaTrash}
-        message={MESSAGES.ICON_DELETE_CONFIRM}
-        buttons={[
-          { text: 'Cancelar', onClick: () => setConfirmOpen(false), disabled: deleting },
-          { text: 'Excluir', onClick: performDeleteIcon, disabled: deleting, buttonColor: '#d92828' }
-        ]}
-      />
-
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -364,7 +313,7 @@ export default function EnemyModal({
                 <h3 className={styles.sectionTitle}>Visuais</h3>
                 <div className={styles.field}>
                   <label>Ícone</label>
-                  <PhotoInput file={iconFile} previewUrl={previewUrl} onFileChange={handleFileChange} onRemove={() => setConfirmOpen(true)} placeholderLabel="Escolher ícone" disabled={saving} />
+                  <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
                 </div>
               </div>
 

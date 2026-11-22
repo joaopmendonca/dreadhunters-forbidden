@@ -5,13 +5,14 @@ import Button from '../../../shared/components/Button';
 import Select from '../../../shared/components/Select';
 import TextArea from '../../../shared/components/TextArea';
 import TextInput from '../../../shared/components/TextInput';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
+import { pickFile } from '../../../shared/utils/imageRules';
 import StatsRadarChart from '../../../shared/components/StatsRadarChart';
 import useStatus from '../../../shared/hooks/useStatus';
 import ItemPicker from './ItemPicker';
 import ImageCropModal from './ImageCropModal';
 import { UNLOCK_TYPES, GENDERS } from '../constants';
-import { buildImgSrc } from '../utils';
 import styles from '../styles/PlayableCharacters.module.css';
 
 // Raridade sempre 'common' (back-end força) e atributos base vêm da CLASSE — por isso
@@ -34,7 +35,6 @@ const emptyForm = {
 
 const idOf = (v) => (v && typeof v === 'object' ? v._id : v) || '';
 const mapToObj = (m) => (m instanceof Map ? Object.fromEntries(m) : m || {});
-const previewOf = (url) => (url ? buildImgSrc(url) : '');
 
 function formFromData(data) {
   if (!data) return emptyForm;
@@ -96,10 +96,9 @@ export default function PlayableCharacterModal({ isOpen, onClose, onSave, initia
   // mostra o formulário/imagens do personagem anterior (antes isso só era
   // corrigido por um useEffect, depois do primeiro paint).
   const [form, setForm] = useState(() => formFromData(initialData));
-  const [portraitFile, setPortraitFile] = useState(null);
-  const [portraitPreview, setPortraitPreview] = useState(() => previewOf(initialData?.portraitUrl));
-  const [artworkFile, setArtworkFile] = useState(null);
-  const [artworkPreview, setArtworkPreview] = useState(() => previewOf(initialData?.artworkUrl));
+  // Imagens pendentes até Salvar (escolher, recortar ou remover não toca no servidor).
+  const portrait = useImageField(initialData?.portraitUrl, initialData?._id);
+  const artwork = useImageField(initialData?.artworkUrl, initialData?._id);
   const [saving, setSaving] = useState(false);
   const [cropSourceFile, setCropSourceFile] = useState(null); // arquivo bruto aguardando recorte manual
 
@@ -111,48 +110,24 @@ export default function PlayableCharacterModal({ isOpen, onClose, onSave, initia
   useEffect(() => {
     if (!isOpen) return;
     setForm(formFromData(initialData));
-    setPortraitFile(null);
-    setPortraitPreview(previewOf(initialData?.portraitUrl));
-    setArtworkFile(null);
-    setArtworkPreview(previewOf(initialData?.artworkUrl));
+    portrait.reset();
+    artwork.reset();
   }, [isOpen, initialData]);
-
-  const pickFile = (input) => {
-    if (!input) return null;
-    if (input instanceof File) return input;
-    if (input.length && input[0] instanceof File) return input[0];
-    if (input.target && input.target.files) return input.target.files[0];
-    return null;
-  };
 
   // Retrato passa pelo recorte manual antes de virar o arquivo de verdade —
   // o usuário escolhe qual parte da imagem fica no quadrado, em vez do
   // back-end cortar sempre o centro sem avisar.
   const onPortrait = (input) => {
     const f = pickFile(input);
-    if (!f) {
-      if (portraitPreview.startsWith('blob:')) URL.revokeObjectURL(portraitPreview);
-      setPortraitFile(null);
-      setPortraitPreview('');
-      return;
-    }
-    setCropSourceFile(f); // abre o modal de recorte (ver <ImageCropModal> abaixo)
+    if (f) setCropSourceFile(f); // abre o modal de recorte (ver <ImageCropModal> abaixo)
   };
 
   const handleCropConfirm = (croppedFile) => {
-    if (portraitPreview.startsWith('blob:')) URL.revokeObjectURL(portraitPreview);
-    setPortraitFile(croppedFile);
-    setPortraitPreview(URL.createObjectURL(croppedFile));
+    portrait.select(croppedFile); // valida formato/tamanho do arquivo recortado
     setCropSourceFile(null);
   };
 
   const handleCropCancel = () => setCropSourceFile(null);
-  const onArtwork = (input) => {
-    const f = pickFile(input);
-    if (artworkPreview.startsWith('blob:')) URL.revokeObjectURL(artworkPreview);
-    if (!f) { setArtworkFile(null); setArtworkPreview(''); return; }
-    setArtworkFile(f); setArtworkPreview(URL.createObjectURL(f));
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -166,40 +141,22 @@ export default function PlayableCharacterModal({ isOpen, onClose, onSave, initia
         healingItem: form.healingItem || null,
         healingItemQty: Math.max(1, Number(form.healingItemQty) || 1),
       };
-      let payload;
-      if (portraitFile || artworkFile) {
-        payload = new FormData();
-        payload.append('name', form.name);
-        payload.append('description', form.description || '');
-        payload.append('history', form.history || '');
-        payload.append('class', form.classId);
-        payload.append('gender', form.gender);
-        payload.append('baseLevel', String(form.baseLevel));
-        payload.append('isActive', String(form.isActive));
-        payload.append('unlockRule', JSON.stringify(unlockRule));
-        payload.append('startingKit', JSON.stringify(startingKit));
-        if (portraitFile) payload.append('portrait', portraitFile);
-        if (artworkFile) payload.append('artwork', artworkFile);
-      } else {
-        payload = {
-          name: form.name,
-          description: form.description || '',
-          history: form.history || '',
-          class: form.classId,
-          gender: form.gender,
-          baseLevel: Number(form.baseLevel) || 1,
-          isActive: form.isActive,
-          unlockRule,
-          startingKit,
-        };
-      }
-      await onSave(payload, form._id || undefined);
+      const payload = {
+        name: form.name,
+        description: form.description || '',
+        history: form.history || '',
+        class: form.classId,
+        gender: form.gender,
+        baseLevel: Number(form.baseLevel) || 1,
+        isActive: form.isActive,
+        unlockRule,
+        startingKit,
+      };
+      await onSave(payload, form._id || undefined, { portrait: portrait.change, artwork: artwork.change });
     } catch {
       // erro tratado no hook
     } finally {
       setSaving(false);
-      if (portraitPreview.startsWith('blob:')) URL.revokeObjectURL(portraitPreview);
-      if (artworkPreview.startsWith('blob:')) URL.revokeObjectURL(artworkPreview);
     }
   };
 
@@ -285,12 +242,12 @@ export default function PlayableCharacterModal({ isOpen, onClose, onSave, initia
               <div className={styles.artRow}>
                 <div className={styles.field}>
                   <label>Retrato</label>
-                  <PhotoInput file={portraitFile} previewUrl={portraitPreview} onFileChange={onPortrait} onRemove={() => onPortrait(null)} accept="image/*" disabled={saving} busy={saving} />
+                  <ImageField field={portrait} onPick={onPortrait} disabled={saving} busy={saving} />
                   <span className={styles.hint}>Miniatura em listas e formação.</span>
                 </div>
                 <div className={styles.field}>
                   <label>Ilustração</label>
-                  <PhotoInput file={artworkFile} previewUrl={artworkPreview} onFileChange={onArtwork} onRemove={() => onArtwork(null)} accept="image/*" disabled={saving} busy={saving} contain />
+                  <ImageField field={artwork} contain disabled={saving} busy={saving} />
                   <span className={styles.hint}>Tela de detalhe do personagem.</span>
                 </div>
               </div>

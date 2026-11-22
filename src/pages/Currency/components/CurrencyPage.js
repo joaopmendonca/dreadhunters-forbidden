@@ -22,7 +22,6 @@ export default function CurrencyPage() {
     fetchCurrencies,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleImportCurrencies,
     handleExportCSV,
     handleDownloadTemplate
@@ -130,7 +129,6 @@ export default function CurrencyPage() {
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
             onSave={handleSave}
-            onIconDeleted={handleDeleteIcon}
             initialData={editing || {}}
           />
 

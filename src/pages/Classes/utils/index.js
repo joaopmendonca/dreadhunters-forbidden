@@ -1,12 +1,7 @@
+import { imageUrl } from '../../../shared/utils/imageUrl';
 // src/pages/Classes/utils/index.js
 
-export const buildIconSrc = (url, baseURL) => {
-  if (!url) return '';
-  if (/^https?:\/\//i.test(url)) return url;
-  const base = baseURL.replace(/\/api\/?$/, '');
-  const path = url.startsWith('/') ? url : `/${url}`;
-  return `${base}${path}`;
-};
+export const buildIconSrc = (url) => imageUrl(url) || '';
 
 export const parseCSV = (text) => {
   const lines = text.trim().split('\n');

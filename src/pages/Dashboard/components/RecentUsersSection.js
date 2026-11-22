@@ -1,6 +1,7 @@
 // src/pages/Dashboard/components/RecentUsersSection.js
 
 import React from 'react';
+import SmartImage from '../../../shared/components/SmartImage';
 import { NavLink } from 'react-router-dom';
 import { DASHBOARD_SECTIONS } from '../constants';
 import styles from '../styles/Dashboard.module.css';
@@ -18,7 +19,7 @@ export default function RecentUsersSection({ recentUsers }) {
           >
             <div className={styles.recentAvatar}>
               {user.avatarUrl ? (
-                <img src={user.avatarUrl} alt={user.username} />
+                <SmartImage src={user.avatarUrl} alt={user.username} />
               ) : (
                 <span>👤</span>
               )}

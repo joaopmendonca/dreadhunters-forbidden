@@ -1,13 +1,9 @@
+import { imageUrl } from '../../../shared/utils/imageUrl';
 // src/pages/Characters/utils/index.js
 
-import api from '../../../config/api';
 import { CSV_HEADERS, CSV_TEMPLATE_EXAMPLE, DEFAULT_GENDER } from '../constants';
 
-export const buildIconSrc = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http')) return url;
-  return `${api.defaults.baseURL.replace(/\/api\/?$/, '')}${url}`;
-};
+export const buildIconSrc = (url) => imageUrl(url) || null;
 
 export const parseCSV = (text) => {
   const lines = text.trim().split('\n');

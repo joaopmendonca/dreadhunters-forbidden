@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 
 const useAfflictions = () => {
   const { enqueueSnackbar } = useSnackbar();
@@ -35,15 +36,13 @@ const useAfflictions = () => {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/afflictions/${id}`, formData);
-        enqueueSnackbar('Aflição atualizada!', { variant: 'success' });
-      } else {
-        await api.post('/afflictions', formData);
-        enqueueSnackbar('Aflição criada!', { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'afflictions', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? 'Aflição atualizada!' : 'Aflição criada!',
+        label: 'Aflição', isNew: !id, failures
+      });
       await fetchData();
     } catch (err) {
       enqueueSnackbar(err.response?.data?.message || 'Erro ao salvar', { variant: 'error' });

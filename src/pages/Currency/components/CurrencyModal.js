@@ -1,18 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useSnackbar } from 'notistack';
-import { FaTrash } from 'react-icons/fa';
 import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/Modal';
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
 import Button from '../../../shared/components/Button';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
-import api from '../../../config/api';
-import { MESSAGES } from '../constants';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import styles from '../styles/CurrencyModal.module.css';
 
-export default function CurrencyModal({ isOpen, onClose, onSave, onIconDeleted, initialData = {} }) {
-  const { enqueueSnackbar } = useSnackbar();
+export default function CurrencyModal({ isOpen, onClose, onSave, initialData = {} }) {
 
   const [form, setForm] = useState({
     _id: '',
@@ -22,11 +17,8 @@ export default function CurrencyModal({ isOpen, onClose, onSave, onIconDeleted, 
     iconUrl: ''
   });
 
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const icon = useImageField(initialData.iconUrl, initialData._id);
   const [saving, setSaving] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setForm({
@@ -36,56 +28,22 @@ export default function CurrencyModal({ isOpen, onClose, onSave, onIconDeleted, 
       description: initialData.description || '',
       iconUrl: initialData.iconUrl || ''
     });
-    setIconFile(null);
-    setPreviewUrl(initialData.iconUrl || '');
+    icon.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialData, isOpen]);
 
   const handleChange = (field, value) =>
     setForm(f => ({ ...f, [field]: value }));
 
-  const handleFileChange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIconFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const performDeleteIcon = async () => {
-    if (!form._id) {
-      setIconFile(null);
-      setPreviewUrl('');
-      handleChange('iconUrl', '');
-      setConfirmOpen(false);
-      onIconDeleted?.();
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/currency/${form._id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      setPreviewUrl('');
-      handleChange('iconUrl', '');
-      onIconDeleted?.();
-    } catch {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirmOpen(false);
-    }
-  };
-
   const handleSubmit = async e => {
     e.preventDefault();
     setSaving(true);
     try {
-      const fd = new FormData();
-      if (form._id) fd.append('_id', form._id);
-      fd.append('name', form.name);
-      fd.append('symbol', form.symbol);
-      fd.append('description', form.description);
-      if (iconFile) fd.append('icon', iconFile);
-
-      await onSave(fd, form._id);
+      await onSave(
+        { name: form.name, symbol: form.symbol, description: form.description },
+        form._id,
+        { icon: icon.change }
+      );
       onClose();
     } catch {
       // Error handled in hook
@@ -96,17 +54,6 @@ export default function CurrencyModal({ isOpen, onClose, onSave, onIconDeleted, 
 
   return (
     <>
-      <ConfirmationModal
-        isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        icon={FaTrash}
-        message={MESSAGES.ICON_DELETE_CONFIRM}
-        buttons={[
-          { text: 'Cancelar', onClick: () => setConfirmOpen(false), disabled: deleting },
-          { text: 'Excluir', onClick: performDeleteIcon, disabled: deleting, buttonColor: '#d92828' }
-        ]}
-      />
-
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -152,14 +99,7 @@ export default function CurrencyModal({ isOpen, onClose, onSave, onIconDeleted, 
 
               <div className={styles.field}>
                 <label>Ícone</label>
-                <PhotoInput
-                  file={iconFile}
-                  previewUrl={previewUrl}
-                  onFileChange={handleFileChange}
-                  onRemove={() => setConfirmOpen(true)}
-                  placeholderLabel="Escolher ícone"
-                  disabled={saving}
-                />
+                <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
               </div>
             </div>
           </Modal.Body>

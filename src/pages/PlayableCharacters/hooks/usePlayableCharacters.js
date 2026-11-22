@@ -4,6 +4,7 @@ import { normalizeGender } from '../../../shared/constants/gender';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { AuthContext } from '../../../shared/contexts/AuthContext';
 import { MESSAGES, ITEMS_PER_PAGE } from '../constants';
 import { mapWithClass, filterTemplates } from '../utils';
@@ -78,16 +79,13 @@ export function usePlayableCharacters() {
     }
   };
 
-  const handleSave = async (payload, id) => {
-    const isForm = payload instanceof FormData;
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/character-templates/${id}`, payload, isForm ? { headers: { 'Content-Type': 'multipart/form-data' } } : {});
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_UPDATE, { variant: 'success' });
-      } else {
-        await api.post('/character-templates', payload, isForm ? { headers: { 'Content-Type': 'multipart/form-data' } } : {});
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_CREATE, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'character-templates', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.SAVE_SUCCESS_UPDATE : MESSAGES.SAVE_SUCCESS_CREATE,
+        label: 'Personagem', isNew: !id, failures
+      });
       setModalOpen(false);
       fetchData();
     } catch (err) {

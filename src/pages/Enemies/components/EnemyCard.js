@@ -1,4 +1,5 @@
 import React from 'react';
+import SmartImage from '../../../shared/components/SmartImage';
 import { FaEdit, FaTrash } from 'react-icons/fa';
 import StatsRadarChart from '../../../shared/components/StatsRadarChart';
 import { buildIconSrc } from '../utils';
@@ -28,7 +29,7 @@ export default function EnemyCard({ enemy, items, currencies, onEdit, onDelete }
             className={styles.rewardEntry}
             title={`${item.name} ×${l.minQuantity}–${l.maxQuantity} — ${Math.round((l.dropChance || 0) * 100)}%`}
           >
-            <img src={buildIconSrc(item.iconUrl)} alt="" className={styles.rewardIcon} />
+            <SmartImage src={buildIconSrc(item.iconUrl)} alt="" className={styles.rewardIcon} />
             <span>{Math.round((l.dropChance || 0) * 100)}% até x{l.maxQuantity}</span>
           </div>
         );
@@ -42,7 +43,7 @@ export default function EnemyCard({ enemy, items, currencies, onEdit, onDelete }
             className={styles.rewardEntry}
             title={`${curr.name} ×${c.minAmount}–${c.maxAmount}`}
           >
-            <img src={buildIconSrc(curr.iconUrl)} alt="" className={styles.rewardIcon} />
+            <SmartImage src={buildIconSrc(curr.iconUrl)} alt="" className={styles.rewardIcon} />
             <span>x{c.minAmount}–{c.maxAmount}</span>
           </div>
         );
@@ -67,7 +68,7 @@ export default function EnemyCard({ enemy, items, currencies, onEdit, onDelete }
               className={styles.heroBg} 
               style={{ backgroundImage: `url(${buildIconSrc(enemy.artworkUrl || enemy.iconUrl, baseURL)})` }}
             />
-            <img 
+            <SmartImage 
               src={buildIconSrc(enemy.artworkUrl || enemy.iconUrl, baseURL)} 
               alt={enemy.name} 
               className={styles.heroImg}

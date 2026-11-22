@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
 import Papa from 'papaparse';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { MESSAGES } from '../constants';
 import { useStatus } from '../../../shared/hooks/useStatus';
 
@@ -39,32 +40,19 @@ export default function useItems() {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/items/${id}`, formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_UPDATE, { variant: 'success' });
-      } else {
-        await api.post('/items', formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_CREATE, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'items', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.SAVE_SUCCESS_UPDATE : MESSAGES.SAVE_SUCCESS_CREATE,
+        label: 'Item', isNew: !id, failures
+      });
       fetchItems();
     } catch (err) {
       enqueueSnackbar(
         err.response?.data?.message || MESSAGES.SAVE_ERROR,
         { variant: 'error' }
       );
-      throw err;
-    }
-  };
-
-  const handleDeleteIcon = async (id) => {
-    try {
-      await api.delete(`/items/${id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      fetchItems();
-    } catch (err) {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
       throw err;
     }
   };
@@ -97,20 +85,20 @@ export default function useItems() {
 
           for (const row of results.data) {
             try {
-              const formData = new FormData();
+              const payload = {};
               
               // Campos básicos
-              formData.append('name', row.name || row.Nome || '');
-              formData.append('description', row.description || row['Descrição'] || '');
-              formData.append('type', row.type || row.Tipo || '');
-              formData.append('rarity', row.rarity || row.Raridade || '');
-              formData.append('buyPrice', row.buyPrice || row['Preço de Compra'] || '0');
-              formData.append('sellPrice', row.sellPrice || row['Preço de Venda'] || '0');
-              formData.append('stackable', row.stackable || row['Empilhável'] || 'false');
-              formData.append('isInitial', row.isInitial || row['Item Inicial'] || 'false');
+              payload['name'] = row.name || row.Nome || '';
+              payload['description'] = row.description || row['Descrição'] || '';
+              payload['type'] = row.type || row.Tipo || '';
+              payload['rarity'] = row.rarity || row.Raridade || '';
+              payload['buyPrice'] = row.buyPrice || row['Preço de Compra'] || '0';
+              payload['sellPrice'] = row.sellPrice || row['Preço de Venda'] || '0';
+              payload['stackable'] = row.stackable || row['Empilhável'] || 'false';
+              payload['isInitial'] = row.isInitial || row['Item Inicial'] || 'false';
 
               if (row.maxStack || row['Máximo por Pilha']) {
-                formData.append('maxStack', row.maxStack || row['Máximo por Pilha']);
+                payload['maxStack'] = row.maxStack || row['Máximo por Pilha'];
               }
 
               // Campos de equipamento com combatStats dinâmicos
@@ -136,7 +124,7 @@ export default function useItems() {
                   }
                 });
 
-                formData.append('equipment', JSON.stringify(equipment));
+                payload['equipment'] = JSON.stringify(equipment);
               }
 
               // Campos de consumível
@@ -147,16 +135,16 @@ export default function useItems() {
                   buff: row.buff || row.Buff || '',
                   buffDuration: parseInt(row.buffDuration || row['Duração do Buff'] || '0')
                 };
-                formData.append('consumable', JSON.stringify(consumable));
+                payload['consumable'] = JSON.stringify(consumable);
               }
 
               // Tags para materiais
               if ((row.type || row.Tipo) === 'material' && (row.tags || row.Tags)) {
                 const tags = (row.tags || row.Tags).split(',').map(t => t.trim()).filter(Boolean);
-                formData.append('tags', JSON.stringify(tags));
+                payload['tags'] = JSON.stringify(tags);
               }
 
-              await api.post('/items', formData);
+              await api.post('/items', payload);
               created++;
             } catch (error) {
               console.error('Error importing item:', row, error);
@@ -312,38 +300,38 @@ export default function useItems() {
 
     for (const itemData of items) {
       try {
-        const formData = new FormData();
+        const payload = {};
         
         // Campos básicos
-        formData.append('name', itemData.name || '');
-        formData.append('description', itemData.description || '');
-        formData.append('type', itemData.type || '');
-        formData.append('rarity', itemData.rarity || '');
-        formData.append('buyPrice', itemData.buyPrice || '0');
-        formData.append('sellPrice', itemData.sellPrice || '0');
-        formData.append('stackable', itemData.stackable || 'false');
-        formData.append('isInitial', itemData.isInitial || 'false');
+        payload['name'] = itemData.name || '';
+        payload['description'] = itemData.description || '';
+        payload['type'] = itemData.type || '';
+        payload['rarity'] = itemData.rarity || '';
+        payload['buyPrice'] = itemData.buyPrice || '0';
+        payload['sellPrice'] = itemData.sellPrice || '0';
+        payload['stackable'] = itemData.stackable || 'false';
+        payload['isInitial'] = itemData.isInitial || 'false';
 
         if (itemData.maxStack) {
-          formData.append('maxStack', itemData.maxStack);
+          payload['maxStack'] = itemData.maxStack;
         }
 
         // Campos de equipamento
         if (itemData.type === 'equipment' && itemData.equipment) {
-          formData.append('equipment', JSON.stringify(itemData.equipment));
+          payload['equipment'] = JSON.stringify(itemData.equipment);
         }
 
         // Campos de consumível
         if (itemData.type === 'consumable' && itemData.consumable) {
-          formData.append('consumable', JSON.stringify(itemData.consumable));
+          payload['consumable'] = JSON.stringify(itemData.consumable);
         }
 
         // Tags para materiais
         if (itemData.type === 'material' && itemData.tags) {
-          formData.append('tags', JSON.stringify(itemData.tags));
+          payload['tags'] = JSON.stringify(itemData.tags);
         }
 
-        await api.post('/items', formData);
+        await api.post('/items', payload);
         created++;
       } catch (error) {
         console.error('Error importing item:', itemData, error);
@@ -364,7 +352,6 @@ export default function useItems() {
     fetchItems,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleCSVUpload,
     handleExportCSV,
     handleDownloadTemplate,

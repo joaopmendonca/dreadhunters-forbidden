@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { parseCSV, exportToCSV } from '../utils';
 
 const ITEMS_PER_PAGE = 12;
@@ -55,15 +56,13 @@ export const useAttributes = () => {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/status/${id}`, formData);
-        enqueueSnackbar('Atributo atualizado com sucesso!', { variant: 'success' });
-      } else {
-        await api.post('/status', formData);
-        enqueueSnackbar('Atributo criado com sucesso!', { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'status', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? 'Atributo atualizado com sucesso!' : 'Atributo criado com sucesso!',
+        label: 'Atributo', isNew: !id, failures
+      });
       fetchAttributes();
       setModalOpen(false);
     } catch (err) {
@@ -93,18 +92,18 @@ export const useAttributes = () => {
 
       for (const attribute of attributesData) {
         try {
-          const formData = new FormData();
-          formData.append('nome', attribute.nome);
-          formData.append('label', attribute.label || attribute.nome);
-          formData.append('tipo', attribute.tipo || 'base');
-          formData.append('descricao', attribute.descricao || '');
-          formData.append('unidade', attribute.unidade || 'pontos');
-          formData.append('formula', attribute.formula || '');
-          formData.append('corHex', (attribute.corHex || '#BCBCBC').toUpperCase());
-          formData.append('visivel', attribute.visivel === 'true' || attribute.visivel === true);
-          formData.append('ordem', parseInt(attribute.ordem) || 0);
+          const payload = {};
+          payload['nome'] = attribute.nome;
+          payload['label'] = attribute.label || attribute.nome;
+          payload['tipo'] = attribute.tipo || 'base';
+          payload['descricao'] = attribute.descricao || '';
+          payload['unidade'] = attribute.unidade || 'pontos';
+          payload['formula'] = attribute.formula || '';
+          payload['corHex'] = (attribute.corHex || '#BCBCBC').toUpperCase();
+          payload['visivel'] = attribute.visivel === 'true' || attribute.visivel === true;
+          payload['ordem'] = parseInt(attribute.ordem) || 0;
 
-          await api.post('/status', formData);
+          await api.post('/status', payload);
           created++;
         } catch {
           errors++;

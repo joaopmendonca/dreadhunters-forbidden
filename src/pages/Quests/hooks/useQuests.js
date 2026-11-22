@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { MESSAGES } from '../constants';
 
 export default function useQuests() {
@@ -66,29 +67,20 @@ export default function useQuests() {
     }
   };
 
-  const handleSave = async (fd, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/quests/${id}`, fd);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_UPDATE, { variant: 'success' });
-      } else {
-        await api.post('/quests', fd);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_CREATE, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'quests', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.SAVE_SUCCESS_UPDATE : MESSAGES.SAVE_SUCCESS_CREATE,
+        label: 'Quest', isNew: !id, failures
+      });
       fetchQuests();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || MESSAGES.SAVE_ERROR, { variant: 'error' });
+      enqueueSnackbar(
+        err.response?.data?.message || MESSAGES.SAVE_ERROR,
+        { variant: 'error' }
+      );
       throw err;
-    }
-  };
-
-  const handleDeleteIcon = async id => {
-    try {
-      await api.delete(`/quests/${id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      fetchQuests();
-    } catch {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
     }
   };
 
@@ -171,7 +163,6 @@ export default function useQuests() {
     fetchMeta,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleImport,
     handleExportCSV,
     downloadTemplate,

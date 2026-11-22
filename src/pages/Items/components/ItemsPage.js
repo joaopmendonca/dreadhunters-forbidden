@@ -22,7 +22,6 @@ export default function ItemsPage() {
     fetchItems,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleImportItems,
     handleExportCSV,
     handleDownloadTemplate
@@ -155,7 +154,6 @@ export default function ItemsPage() {
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
             onSave={handleSave}
-            onIconDeleted={handleDeleteIcon}
             initialData={editing || {}}
           />
 

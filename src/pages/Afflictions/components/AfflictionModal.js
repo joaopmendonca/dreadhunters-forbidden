@@ -7,7 +7,8 @@ import TextArea from '../../../shared/components/TextArea';
 import Select from '../../../shared/components/Select';
 import Button from '../../../shared/components/Button';
 import IconButton from '../../../shared/components/IconButton';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import api from '../../../config/api';
 import { TIPO_OPTIONS } from '../constants';
 import styles from '../styles/AfflictionModal.module.css';
@@ -28,8 +29,7 @@ export default function AfflictionModal({ isOpen, onClose, onSave, initialData =
     ativo: true
   });
   const [saving, setSaving] = useState(false);
-  const [imagemFile, setImagemFile] = useState(null);
-  const [imagemPreview, setImagemPreview] = useState('');
+  const imagem = useImageField(initialData.imagemUrl, initialData._id);
   const [statusList, setStatusList] = useState([]);
 
   useEffect(() => {
@@ -64,12 +64,6 @@ export default function AfflictionModal({ isOpen, onClose, onSave, initialData =
           ativo: initialData.ativo !== undefined ? initialData.ativo : true
         });
 
-        if (initialData.imagemUrl) {
-          const baseURL = api.defaults.baseURL.replace(/\/api\/?$/, '');
-          setImagemPreview(initialData.imagemUrl.startsWith('http') ? initialData.imagemUrl : `${baseURL}${initialData.imagemUrl}`);
-        } else {
-          setImagemPreview('');
-        }
       } else {
         setForm({
           nome: '',
@@ -84,28 +78,13 @@ export default function AfflictionModal({ isOpen, onClose, onSave, initialData =
           ordem: 0,
           ativo: true
         });
-        setImagemPreview('');
       }
-      setImagemFile(null);
+      imagem.reset();
     }
   }, [initialData, isOpen]);
 
   const handleChange = (field, value) => {
     setForm(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleImagemChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setImagemFile(file);
-      setImagemPreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleRemoveImagem = () => {
-    setImagemFile(null);
-    setImagemPreview('');
-    handleChange('imagemUrl', '');
   };
 
   const adicionarPenalidade = (severidade) => {
@@ -176,29 +155,12 @@ export default function AfflictionModal({ isOpen, onClose, onSave, initialData =
         ativo: form.ativo
       };
 
-      let dataToSend;
-
-      if (imagemFile) {
-        const formData = new FormData();
-        formData.append('nome', dadosParaEnviar.nome);
-        formData.append('tipo', dadosParaEnviar.tipo);
-        formData.append('descricao', dadosParaEnviar.descricao);
-        formData.append('niveis', JSON.stringify(dadosParaEnviar.niveis));
-        formData.append('ordem', dadosParaEnviar.ordem);
-        formData.append('ativo', dadosParaEnviar.ativo);
-        formData.append('imagem', imagemFile);
-        dataToSend = formData;
-      } else {
-        dataToSend = form.imagemUrl ? { ...dadosParaEnviar, imagemUrl: form.imagemUrl } : dadosParaEnviar;
-      }
-
-      await onSave(dataToSend, initialData._id);
+      await onSave(dadosParaEnviar, initialData._id, { image: imagem.change });
       onClose();
     } catch (err) {
       enqueueSnackbar('Falha ao salvar aflição', { variant: 'error' });
     } finally {
       setSaving(false);
-      if (imagemPreview.startsWith('blob:')) URL.revokeObjectURL(imagemPreview);
     }
   };
 
@@ -256,15 +218,7 @@ export default function AfflictionModal({ isOpen, onClose, onSave, initialData =
 
               <div className={styles.field}>
                 <label>Imagem da Aflição</label>
-                <PhotoInput
-                  file={imagemFile}
-                  previewUrl={imagemPreview}
-                  onFileChange={handleImagemChange}
-                  onRemove={handleRemoveImagem}
-                  accept="image/*"
-                  disabled={saving}
-                  placeholderLabel="Escolher imagem"
-                />
+                <ImageField field={imagem} placeholderLabel="Escolher imagem" disabled={saving} busy={saving} />
               </div>
             </div>
 

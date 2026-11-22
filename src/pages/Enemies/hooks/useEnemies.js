@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import Papa from 'papaparse';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { MESSAGES } from '../constants';
 import { useStatus } from '../../../shared/hooks/useStatus';
 
@@ -56,32 +57,19 @@ export default function useEnemies() {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/enemies/${id}`, formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_UPDATE, { variant: 'success' });
-      } else {
-        await api.post('/enemies', formData);
-        enqueueSnackbar(MESSAGES.SAVE_SUCCESS_CREATE, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'enemies', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.SAVE_SUCCESS_UPDATE : MESSAGES.SAVE_SUCCESS_CREATE,
+        label: 'Inimigo', isNew: !id, failures
+      });
       fetchEnemies();
     } catch (err) {
       enqueueSnackbar(
         err.response?.data?.message || MESSAGES.SAVE_ERROR,
         { variant: 'error' }
       );
-      throw err;
-    }
-  };
-
-  const handleDeleteIcon = async (id) => {
-    try {
-      await api.delete(`/enemies/${id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      fetchEnemies();
-    } catch (err) {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
       throw err;
     }
   };
@@ -196,7 +184,6 @@ export default function useEnemies() {
     fetchMeta,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleImportEnemies,
     handleExportCSV,
     handleDownloadTemplate

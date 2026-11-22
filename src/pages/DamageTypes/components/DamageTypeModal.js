@@ -1,18 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useSnackbar } from 'notistack';
 import Modal, { MODAL_SIZES } from '../../../shared/components/Modal';
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
 import Select from '../../../shared/components/Select';
 import Button from '../../../shared/components/Button';
-import PhotoInput from '../../../shared/components/PhotoInput';
-import api from '../../../config/api';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import { COLOR_PRESETS } from '../constants';
-import { buildImageSrc } from '../utils';
 import styles from '../styles/DamageTypeModal.module.css';
 
 export default function DamageTypeModal({ isOpen, onClose, onSave, initialData = {} }) {
-  const { enqueueSnackbar } = useSnackbar();
   const [form, setForm] = useState({
     nome: '',
     label: '',
@@ -23,8 +20,7 @@ export default function DamageTypeModal({ isOpen, onClose, onSave, initialData =
     ativo: true
   });
   const [saving, setSaving] = useState(false);
-  const [iconeFile, setIconeFile] = useState(null);
-  const [iconePreview, setIconePreview] = useState('');
+  const icon = useImageField(initialData.iconeUrl, initialData._id);
 
   useEffect(() => {
     if (isOpen) {
@@ -40,11 +36,6 @@ export default function DamageTypeModal({ isOpen, onClose, onSave, initialData =
           ativo: initialData.ativo !== undefined ? initialData.ativo : true
         });
 
-        if (initialData.iconeUrl) {
-          setIconePreview(buildImageSrc(initialData.iconeUrl));
-        } else {
-          setIconePreview('');
-        }
       } else {
         setForm({
           nome: '',
@@ -55,9 +46,8 @@ export default function DamageTypeModal({ isOpen, onClose, onSave, initialData =
           ordem: 0,
           ativo: true
         });
-        setIconePreview('');
       }
-      setIconeFile(null);
+      icon.reset();
     }
   }, [initialData, isOpen]);
 
@@ -65,46 +55,22 @@ export default function DamageTypeModal({ isOpen, onClose, onSave, initialData =
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleIconeChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setIconeFile(file);
-      setIconePreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleRemoveIcone = async () => {
-    if (initialData._id && initialData.iconeUrl) {
-      try {
-        await api.delete(`/damage-types/${initialData._id}/icon`);
-        enqueueSnackbar('Ícone removido', { variant: 'success' });
-      } catch {
-        enqueueSnackbar('Erro ao remover ícone', { variant: 'error' });
-      }
-    }
-    setIconeFile(null);
-    setIconePreview('');
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
 
     try {
-      const formData = new FormData();
-      formData.append('nome', form.nome.trim().toLowerCase());
-      formData.append('label', form.label.trim());
-      formData.append('descricao', form.descricao.trim());
-      formData.append('cor', form.cor);
-      formData.append('formula', form.formula.trim());
-      formData.append('ordem', form.ordem);
-      formData.append('ativo', form.ativo);
+      const payload = {
+        nome: form.nome.trim().toLowerCase(),
+        label: form.label.trim(),
+        descricao: form.descricao.trim(),
+        cor: form.cor,
+        formula: form.formula.trim(),
+        ordem: form.ordem,
+        ativo: form.ativo
+      };
 
-      if (iconeFile) {
-        formData.append('icone', iconeFile);
-      }
-
-      await onSave(formData, initialData._id);
+      await onSave(payload, initialData._id, { icon: icon.change });
       onClose();
     } catch (err) {
       // Erro já tratado no hook
@@ -201,14 +167,7 @@ export default function DamageTypeModal({ isOpen, onClose, onSave, initialData =
               {/* Ícone */}
               <div className={styles.field}>
                 <label>Ícone</label>
-                <PhotoInput
-                  file={iconeFile}
-                  previewUrl={iconePreview}
-                  onFileChange={handleIconeChange}
-                  onRemove={handleRemoveIcone}
-                  disabled={saving}
-                  placeholderLabel="Escolher ícone"
-                />
+                <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
               </div>
             </div>
 

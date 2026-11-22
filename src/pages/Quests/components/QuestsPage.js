@@ -28,7 +28,6 @@ export default function QuestsPage() {
     fetchMeta,
     handleDelete,
     handleSave,
-    handleDeleteIcon,
     handleImport,
     handleExportCSV,
     downloadTemplate,
@@ -72,11 +71,6 @@ export default function QuestsPage() {
 
   const handleDeleteQuest = async id => {
     await handleDelete(id);
-    fetchQuests();
-  };
-
-  const handleDeleteIconInModal = async id => {
-    await handleDeleteIcon(id);
     fetchQuests();
   };
 
@@ -169,7 +163,6 @@ export default function QuestsPage() {
               setEditing(null);
             }}
             onSave={handleSaveQuest}
-            onIconDeleted={handleDeleteIconInModal}
             initialData={editing || {}}
             quests={questsList}
             items={itemsList}

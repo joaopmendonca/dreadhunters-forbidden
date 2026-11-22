@@ -1,17 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useSnackbar } from 'notistack';
 import Modal, { MODAL_SIZES } from '../../../shared/components/Modal';
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
 import Button from '../../../shared/components/Button';
-import PhotoInput from '../../../shared/components/PhotoInput';
-import api from '../../../config/api';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import { DEFAULT_MAX_ITEMS, DEFAULT_ORDER } from '../constants';
-import { buildImageSrc } from '../utils';
 import styles from '../styles/EquipmentSlotModal.module.css';
 
 export default function EquipmentSlotModal({ isOpen, onClose, onSave, initialData = {} }) {
-  const { enqueueSnackbar } = useSnackbar();
   const [form, setForm] = useState({
     key: '',
     name: '',
@@ -21,8 +18,7 @@ export default function EquipmentSlotModal({ isOpen, onClose, onSave, initialDat
     active: true
   });
   const [saving, setSaving] = useState(false);
-  const [iconFile, setIconFile] = useState(null);
-  const [iconPreview, setIconPreview] = useState('');
+  const icon = useImageField(initialData.iconUrl, initialData._id);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -37,11 +33,6 @@ export default function EquipmentSlotModal({ isOpen, onClose, onSave, initialDat
         active: initialData.active !== undefined ? initialData.active : true
       });
 
-      if (initialData.iconUrl) {
-        setIconPreview(buildImageSrc(initialData.iconUrl));
-      } else {
-        setIconPreview('');
-      }
     } else {
       setForm({
         key: '',
@@ -51,36 +42,13 @@ export default function EquipmentSlotModal({ isOpen, onClose, onSave, initialDat
         order: DEFAULT_ORDER,
         active: true
       });
-      setIconPreview('');
     }
 
-    setIconFile(null);
+    icon.reset();
   }, [initialData, isOpen]);
 
   const handleChange = (field, value) => {
     setForm(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleIconChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setIconFile(file);
-      setIconPreview(URL.createObjectURL(file));
-    }
-  };
-
-  const handleRemoveIcon = async () => {
-    if (initialData._id && initialData.iconUrl) {
-      try {
-        await api.delete(`/equipment-slots/${initialData._id}/icon`);
-        enqueueSnackbar('Icone removido', { variant: 'success' });
-      } catch {
-        enqueueSnackbar('Erro ao remover icone', { variant: 'error' });
-      }
-    }
-
-    setIconFile(null);
-    setIconPreview('');
   };
 
   const handleSubmit = async (e) => {
@@ -88,19 +56,16 @@ export default function EquipmentSlotModal({ isOpen, onClose, onSave, initialDat
     setSaving(true);
 
     try {
-      const formData = new FormData();
-      formData.append('key', form.key.trim().toLowerCase());
-      formData.append('name', form.name.trim());
-      formData.append('description', form.description.trim());
-      formData.append('maxItems', form.maxItems);
-      formData.append('order', form.order);
-      formData.append('active', form.active);
+      const payload = {
+        key: form.key.trim().toLowerCase(),
+        name: form.name.trim(),
+        description: form.description.trim(),
+        maxItems: form.maxItems,
+        order: form.order,
+        active: form.active
+      };
 
-      if (iconFile) {
-        formData.append('icon', iconFile);
-      }
-
-      await onSave(formData, initialData._id);
+      await onSave(payload, initialData._id, { icon: icon.change });
       onClose();
     } finally {
       setSaving(false);
@@ -155,14 +120,7 @@ export default function EquipmentSlotModal({ isOpen, onClose, onSave, initialDat
 
             <div className={styles.field}>
               <label>Icone</label>
-              <PhotoInput
-                file={iconFile}
-                previewUrl={iconPreview}
-                onFileChange={handleIconChange}
-                onRemove={handleRemoveIcon}
-                disabled={saving}
-                placeholderLabel="Escolher icone"
-              />
+              <ImageField field={icon} placeholderLabel="Escolher icone" disabled={saving} busy={saving} />
             </div>
 
             <div className={styles.row}>

@@ -1,23 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
-import { FaTrash } from 'react-icons/fa';
 import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/Modal';
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
 import Select from '../../../shared/components/Select';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
+import api from '../../../config/api';
 import Button from '../../../shared/components/Button';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import ConsumableStatsEditor from './ConsumableStatsEditor';
 import ConsumableAfflictionsEditor from './ConsumableAfflictionsEditor';
 import ConsumableRemovesAfflictionsEditor from './ConsumableRemovesAfflictionsEditor';
 import useStatus from '../../../shared/hooks/useStatus';
-import api from '../../../config/api';
 import { buildIconSrc } from '../utils';
 import { TYPE_OPTIONS, RARITY_OPTIONS, MESSAGES } from '../constants';
 import styles from '../styles/ItemModal.module.css';
 
-export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, initialData = {} }) {
+export default function ItemModal({ isOpen, onClose, onSave, initialData = {} }) {
   const { enqueueSnackbar } = useSnackbar();
   const { baseStatus, derivedStatus } = useStatus();
 
@@ -50,11 +49,8 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
   const [allClasses, setAllClasses] = useState([]);
   const [statusList, setStatusList] = useState([]);
   const [equipmentSlotOptions, setEquipmentSlotOptions] = useState([{ value: '', label: 'Selecione' }]);
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const icon = useImageField(initialData.iconUrl, initialData._id);
   const [saving, setSaving] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   
   // Estados para consumível dinâmico
   const [consumableStats, setConsumableStats] = useState(new Map());
@@ -122,8 +118,7 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
       isInitial: initialData.isInitial ?? false,
       iconUrl: initialData.iconUrl || ''
     });
-    setIconFile(null);
-    setPreviewUrl(initialData.iconUrl || '');
+    icon.reset();
 
     // Inicializar estados de consumível
     if (initialData.type === 'consumable') {
@@ -208,37 +203,6 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
 
   const handleStackableToggle = () => setForm(f => ({ ...f, stackable: !f.stackable, maxStack: f.stackable ? 1 : f.maxStack }));
 
-  const handleFileChange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIconFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const performDeleteIcon = async () => {
-    if (!form._id) {
-      setIconFile(null);
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-      setConfirmOpen(false);
-      onIconDeleted?.();
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/items/${form._id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-      onIconDeleted?.();
-    } catch {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirmOpen(false);
-    }
-  };
-
   const handleSubmit = async e => {
     e.preventDefault();
     setSaving(true);
@@ -249,18 +213,17 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
         return;
       }
 
-      const fd = new FormData();
-      if (form._id) fd.append('_id', form._id);
-      fd.append('name', form.name);
-      fd.append('description', form.description);
-      fd.append('type', form.type);
-      fd.append('rarity', form.rarity);
-      fd.append('buyPrice', form.buyPrice);
-      fd.append('sellPrice', form.sellPrice);
-      fd.append('stackable', form.stackable);
-      if (form.stackable) fd.append('maxStack', form.maxStack);
+      const payload = {};
+      payload.name = form.name;
+      payload.description = form.description;
+      payload.type = form.type;
+      payload.rarity = form.rarity;
+      payload.buyPrice = form.buyPrice;
+      payload.sellPrice = form.sellPrice;
+      payload.stackable = form.stackable;
+      if (form.stackable) payload.maxStack = form.maxStack;
 
-      fd.append('requirements', JSON.stringify(form.requirements));
+      payload.requirements = JSON.stringify(form.requirements);
       if (form.type === 'consumable') {
         const consumableData = {
           ...form.consumable,
@@ -268,7 +231,7 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
           afflictionEffects: consumableAfflictions,
           removesAfflictions: consumableRemoves
         };
-        fd.append('consumable', JSON.stringify(consumableData));
+        payload.consumable = JSON.stringify(consumableData);
       }
       if (isEquipmentType(form.type)) {
         const normalizedEquipment = {
@@ -282,8 +245,8 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
         };
 
         // Weapon é um subtipo visual; backend persiste como equipment.
-        fd.set('type', 'equipment');
-        fd.append('equipment', JSON.stringify({
+        payload.type = 'equipment';
+        payload.equipment = JSON.stringify({
           slot: normalizedEquipment.slot,
           durability: normalizedEquipment.durability,
           isPrimary: normalizedEquipment.isPrimary,
@@ -291,19 +254,16 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
           ammoCurrent: normalizedEquipment.ammoCurrent,
           ammoMax: normalizedEquipment.ammoMax,
           combatStats: normalizedEquipment.combatStats
-        }));
+        });
       }
       if (form.type === 'material' && form.tags.length) {
-        fd.append('tags', JSON.stringify(form.tags));
+        payload.tags = JSON.stringify(form.tags);
       }
 
-      fd.append('isInitial', form.isInitial);
+      payload.isInitial = form.isInitial;
 
-      if (iconFile) {
-        fd.append('icon', iconFile);
-      }
 
-      await onSave(fd, form._id);
+      await onSave(payload, form._id, { icon: icon.change });
       onClose();
     } catch (err) {
       // Error handled in hook
@@ -314,17 +274,6 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
 
   return (
     <>
-      <ConfirmationModal
-        isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        icon={FaTrash}
-        message={MESSAGES.ICON_DELETE_CONFIRM}
-        buttons={[
-          { text: 'Cancelar', onClick: () => setConfirmOpen(false), disabled: deleting },
-          { text: 'Excluir', onClick: performDeleteIcon, disabled: deleting, buttonColor: '#d92828' }
-        ]}
-      />
-
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -364,7 +313,7 @@ export default function ItemModal({ isOpen, onClose, onSave, onIconDeleted, init
                 <span className={styles.sectionTitle}>Visuais</span>
                 <div className={styles.field}>
                   <label>Ícone do Item</label>
-                  <PhotoInput file={iconFile} previewUrl={previewUrl} onFileChange={handleFileChange} onRemove={() => setConfirmOpen(true)} placeholderLabel="Escolher ícone" disabled={saving} />
+                  <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
                 </div>
               </div>
 

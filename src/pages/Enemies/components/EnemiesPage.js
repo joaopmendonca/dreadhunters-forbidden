@@ -24,7 +24,6 @@ export default function EnemiesPage() {
     fetchMeta,
     handleSave,
     handleDelete,
-    handleDeleteIcon,
     handleImportEnemies,
     handleExportCSV,
     handleDownloadTemplate
@@ -69,11 +68,6 @@ export default function EnemiesPage() {
 
   const handleDeleteEnemy = async id => {
     await handleDelete(id);
-    fetchEnemies();
-  };
-
-  const handleDeleteIconInModal = () => {
-    handleDeleteIcon();
     fetchEnemies();
   };
 
@@ -170,7 +164,6 @@ export default function EnemiesPage() {
           setEditing(null);
         }}
         onSave={handleSaveEnemy}
-        onIconDeleted={handleDeleteIconInModal}
         initialData={editing || {}}
         items={itemsList}
         currencies={currenciesList}

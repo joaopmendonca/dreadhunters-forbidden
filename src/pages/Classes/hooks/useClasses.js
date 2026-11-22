@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { MESSAGES, CSV_TEMPLATE } from '../constants';
 import { parseCSV, exportClassesToCSV, generateCSVTemplate, downloadCSV } from '../utils';
 
@@ -100,16 +101,13 @@ export default function useClasses() {
   };
 
   // Save class (create or update)
-  const handleSave = async (formData) => {
+  const handleSave = async (data, id, images) => {
     try {
-      const id = formData.get('_id');
-      if (id) {
-        await api.patch(`/classes/${id}`, formData);
-        enqueueSnackbar(MESSAGES.UPDATE_SUCCESS, { variant: 'success' });
-      } else {
-        await api.post('/classes', formData);
-        enqueueSnackbar(MESSAGES.CREATE_SUCCESS, { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'classes', { id, data, images, method: 'patch' });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? MESSAGES.UPDATE_SUCCESS : MESSAGES.CREATE_SUCCESS,
+        label: 'Classe', isNew: !id, failures
+      });
       setModalOpen(false);
       fetchClasses();
     } catch (err) {
@@ -148,14 +146,14 @@ export default function useClasses() {
 
       for (const cls of classesData) {
         try {
-          const formData = new FormData();
-          formData.append('name', cls.name);
-          formData.append('description', cls.description || '');
+          const payload = {};
+          payload['name'] = cls.name;
+          payload['description'] = cls.description || '';
           
           // Find role by name
           const role = rolesList.find(r => r.name === cls.role);
           if (role && role._id) {
-            formData.append('role', role._id);
+            payload['role'] = role._id;
           }
 
           // Dynamic baseStats
@@ -165,14 +163,14 @@ export default function useClasses() {
               baseStats[stat.nome] = parseInt(cls[stat.nome]) || 0;
             }
           });
-          formData.append('baseStats', JSON.stringify(baseStats));
+          payload['baseStats'] = JSON.stringify(baseStats);
 
           // Specials (optional)
           if (cls.specials) {
-            formData.append('specials', cls.specials);
+            payload['specials'] = cls.specials;
           }
 
-          await api.post('/classes', formData);
+          await api.post('/classes', payload);
           created++;
         } catch {
           errors++;

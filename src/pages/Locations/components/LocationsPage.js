@@ -20,7 +20,6 @@ export default function LocationsPage() {
     fetchLocations, 
     handleDelete, 
     handleSave, 
-    handleDeleteIcon,
     handleImport,
     handleExportCSV,
     downloadTemplate,
@@ -65,11 +64,6 @@ export default function LocationsPage() {
 
   const handleDeleteLocation = async id => {
     await handleDelete(id);
-    fetchLocations();
-  };
-
-  const handleDeleteIconInModal = async id => {
-    await handleDeleteIcon(id);
     fetchLocations();
   };
 
@@ -163,7 +157,6 @@ export default function LocationsPage() {
               setEditing(null);
             }}
             onSave={handleSaveLocation}
-            onIconDeleted={handleDeleteIconInModal}
             initialData={editing || {}}
           />
         </>

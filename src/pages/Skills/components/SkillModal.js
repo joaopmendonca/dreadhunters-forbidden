@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
-import { FaTrash } from 'react-icons/fa';
 import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/Modal';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
 import Select from '../../../shared/components/Select';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import Button from '../../../shared/components/Button';
 import StatsModifiersEditor from './StatsModifiersEditor';
 import DurationEditor from './DurationEditor';
@@ -34,11 +33,8 @@ export function SkillModal({
     classRestrictions: [],
     iconUrl: ''
   });
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const icon = useImageField(initialData.iconUrl, initialData._id);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const [statsModifiers, setStatsModifiers] = useState({});
   const [duration, setDuration] = useState({ type: 'permanent' });
   const [afflictionEffects, setAfflictionEffects] = useState([]);
@@ -106,65 +102,29 @@ export function SkillModal({
     // Targets
     setTargets(initialData.targets || ['enemy']);
     
-    setIconFile(null);
-    setPreviewUrl(initialData.iconUrl || '');
+    icon.reset();
   }, [initialData, isOpen]);
 
   const handleChange = (field, val) =>
     setForm(prev => ({ ...prev, [field]: val }));
 
-  const handleFileChange = e => {
-    const f = e.target.files[0];
-    if (f) {
-      setIconFile(f);
-      setPreviewUrl(URL.createObjectURL(f));
-    }
-  };
-
-  const performDeleteIcon = async () => {
-    if (!initialData._id) {
-      setIconFile(null);
-      setPreviewUrl('');
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/skills/${initialData._id}/icon`);
-      enqueueSnackbar('Ícone removido', { variant: 'success' });
-      setIconFile(null);
-      setPreviewUrl('');
-      setForm(prev => ({ ...prev, iconUrl: '' }));
-    } catch {
-      enqueueSnackbar('Falha ao remover ícone', { variant: 'error' });
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  const handleConfirmDelete = async () => {
-    setConfirmOpen(false);
-    await performDeleteIcon();
-  };
-
   const handleSubmit = async e => {
     e.preventDefault();
     setSaving(true);
     try {
-      const fd = new FormData();
-      fd.append('name', form.name.trim());
-      fd.append('description', form.description.trim());
-      fd.append('type', form.type);
-      fd.append('levelRequirement', form.levelRequirement);
-      fd.append('classRestrictions', JSON.stringify(form.classRestrictions));
-      fd.append('statsModifiers', JSON.stringify(statsModifiers));
-      fd.append('duration', JSON.stringify(duration));
-      fd.append('afflictionEffects', JSON.stringify(afflictionEffects));
-      fd.append('recurringEffects', JSON.stringify(recurringEffects));
-      fd.append('cost', JSON.stringify(cost));
-      fd.append('damage', JSON.stringify(damage));
-      fd.append('targets', JSON.stringify(targets));
-      if (iconFile) fd.append('icon', iconFile);
-
+      const payload = {};
+      payload.name = form.name.trim();
+      payload.description = form.description.trim();
+      payload.type = form.type;
+      payload.levelRequirement = form.levelRequirement;
+      payload.classRestrictions = JSON.stringify(form.classRestrictions);
+      payload.statsModifiers = JSON.stringify(statsModifiers);
+      payload.duration = JSON.stringify(duration);
+      payload.afflictionEffects = JSON.stringify(afflictionEffects);
+      payload.recurringEffects = JSON.stringify(recurringEffects);
+      payload.cost = JSON.stringify(cost);
+      payload.damage = JSON.stringify(damage);
+      payload.targets = JSON.stringify(targets);
       // Debug
       console.log('Enviando skill:', {
         name: form.name,
@@ -178,43 +138,18 @@ export function SkillModal({
         recurringEffects: recurringEffects
       });
 
-      await onSave(fd, initialData._id);
+      await onSave(payload, initialData._id, { icon: icon.change });
       onClose();
     } catch (err) {
       console.error('Erro ao salvar skill:', err);
       enqueueSnackbar('Falha ao salvar skill', { variant: 'error' });
     } finally {
       setSaving(false);
-      if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
     }
   };
 
   return (
     <>
-      <ConfirmationModal
-        isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        icon={FaTrash}
-        iconColor="#d92828"
-        message="A remoção da foto não poderá ser desfeita. Deseja continuar?"
-        buttons={[
-          {
-            text: 'Cancelar',
-            onClick: () => setConfirmOpen(false),
-            buttonColor: 'transparent',
-            textColor: '#fff',
-            disabled: deleting
-          },
-          {
-            text: 'Excluir',
-            onClick: handleConfirmDelete,
-            buttonColor: '#d92828',
-            textColor: '#fff',
-            disabled: deleting
-          }
-        ]}
-      />
-
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -280,14 +215,7 @@ export function SkillModal({
 
                 <div className={styles.field}>
                   <label>Ícone</label>
-                  <PhotoInput
-                    file={iconFile}
-                    previewUrl={previewUrl}
-                    onFileChange={handleFileChange}
-                    onRemove={() => setConfirmOpen(true)}
-                    disabled={saving}
-                    placeholderLabel="Escolher imagem"
-                  />
+                  <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
                 </div>
               </div>
 

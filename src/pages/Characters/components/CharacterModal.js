@@ -1,14 +1,13 @@
-import { useSnackbar } from 'notistack';
 import { useEffect, useState } from 'react';
 import { FaUser, FaPlus, FaMinus } from 'react-icons/fa';
 import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/Modal';
 import Button from '../../../shared/components/Button';
 import IconButton from '../../../shared/components/IconButton';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import Select from '../../../shared/components/Select';
 import TextArea from '../../../shared/components/TextArea';
 import TextInput from '../../../shared/components/TextInput';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import useServerConfig from '../../../shared/hooks/useServerConfig';
 import useStatus from '../../../shared/hooks/useStatus';
 import { GENDERS } from '../../../shared/constants/gender';
@@ -32,18 +31,14 @@ export default function CharacterModal({
   isOpen,
   onClose,
   onSave,
-  onIconDeleted,
   initialData = null,
   classes = []
 }) {
-  const { enqueueSnackbar } = useSnackbar();
   const { config: serverConfig } = useServerConfig();
   const { baseStatus } = useStatus();
   const [form, setForm] = useState(emptyForm);
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState('');
+  const icon = useImageField(initialData?.iconUrl, initialData?._id);
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const statsEnabled = Boolean(form.classId);
 
@@ -115,10 +110,9 @@ export default function CharacterModal({
   useEffect(() => {
     if (isOpen && !initialData) {
       setForm(emptyForm);
-      setFile(null);
-      setPreview('');
-      setConfirmDelete(false);
+      icon.reset();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialData]);
 
   useEffect(() => {
@@ -149,53 +143,9 @@ export default function CharacterModal({
         iconUrl: initialData.iconUrl || '',
         stats: initStats
       });
-      setFile(null);
-      setPreview(initialData.iconUrl || '');
-      setConfirmDelete(false);
+      icon.reset();
     }
   }, [initialData, baseStatus]);
-
-  const handleFileChange = (fileInput) => {
-    // Se não veio arquivo, limpa estado e revoga preview anterior
-    if (!fileInput) {
-      if (preview.startsWith('blob:')) {
-        URL.revokeObjectURL(preview);
-      }
-      setFile(null);
-      setPreview('');
-      return;
-    }
-
-    let selectedFile;
-
-    // 1) Recebeu diretamente um File?
-    if (fileInput instanceof File) {
-      selectedFile = fileInput;
-
-      // 2) Recebeu um array ou FileList?
-    } else if (fileInput.length && fileInput[0] instanceof File) {
-      selectedFile = fileInput[0];
-
-      // 3) Recebeu evento do input <input type="file" />?
-    } else if (fileInput.target && fileInput.target.files) {
-      selectedFile = fileInput.target.files[0];
-
-    } else {
-      console.error('handleFileChange: formato de arquivo não reconhecido', fileInput);
-      return;
-    }
-
-    // Revoga URL antiga, se existir
-    if (preview && preview.startsWith('blob:')) {
-      URL.revokeObjectURL(preview);
-    }
-
-    // Atualiza estado com o novo File e gera o preview
-    setFile(selectedFile);
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreview(objectUrl);
-  };
-
 
   const handleStatDelta = (statName, delta) => {
     const currentValue = Number(form.stats[statName]) || 0;
@@ -206,35 +156,16 @@ export default function CharacterModal({
     }));
   };
 
-  const handleRemoveIcon = async () => {
-    setSaving(true);
-    try {
-      if (form._id && onIconDeleted) {
-        await onIconDeleted(form._id);
-      }
-      setForm((f) => ({ ...f, iconUrl: '' }));
-      setFile(null);
-      setPreview('');
-      enqueueSnackbar('Ícone removido', { variant: 'success' });
-    } catch {
-      enqueueSnackbar('Erro ao remover ícone', { variant: 'error' });
-    } finally {
-      setSaving(false);
-      setConfirmDelete(false);
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await onSave({ ...form, type: 'npc' }, file);
+      await onSave({ ...form, type: 'npc' }, form._id || undefined, { icon: icon.change });
       onClose();
     } catch {
       // Erro já tratado pelo hook useCharacters
     } finally {
       setSaving(false);
-      if (preview.startsWith('blob:')) URL.revokeObjectURL(preview);
     }
   };
 
@@ -328,14 +259,7 @@ export default function CharacterModal({
                 <h3 className={styles.sectionTitle}>Visuais</h3>
                 <div className={styles.field}>
                   <label>Ícone</label>
-                  <PhotoInput
-                    file={file}
-                    previewUrl={preview}
-                    onFileChange={handleFileChange}
-                      onRemove={() => setConfirmDelete(true)}
-                    accept="image/*"
-                    disabled={saving}
-                  />
+                  <ImageField field={icon} disabled={saving} busy={saving} />
                 </div>
               </div>
             </div>
@@ -426,17 +350,6 @@ export default function CharacterModal({
           </Modal.Footer>
         </form>
       </Modal>
-
-      <ConfirmationModal
-        isOpen={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        onConfirm={handleRemoveIcon}
-        title="Excluir Ícone"
-        message="Tem certeza que deseja excluir o ícone do NPC?"
-        confirmText="Sim, excluir"
-        cancelText="Cancelar"
-        isLoading={saving}
-      />
     </>
   );
 }

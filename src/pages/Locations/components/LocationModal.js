@@ -1,17 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useSnackbar } from 'notistack';
-import { FaTrash } from 'react-icons/fa';
 import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/Modal';
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import Button from '../../../shared/components/Button';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
-import api from '../../../config/api';
 import { MESSAGES } from '../constants';
 import styles from '../styles/LocationModal.module.css';
 
-export default function LocationModal({ isOpen, onClose, onSave, onIconDeleted, initialData = {} }) {
+export default function LocationModal({ isOpen, onClose, onSave, initialData = {} }) {
   const { enqueueSnackbar } = useSnackbar();
 
   const [form, setForm] = useState({
@@ -24,11 +22,8 @@ export default function LocationModal({ isOpen, onClose, onSave, onIconDeleted, 
     isSafePoint: false
   });
 
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const icon = useImageField(initialData.iconUrl, initialData._id);
   const [saving, setSaving] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -42,42 +37,10 @@ export default function LocationModal({ isOpen, onClose, onSave, onIconDeleted, 
       iconUrl: initialData.iconUrl || '',
       isSafePoint: initialData.isSafePoint || false
     });
-    setIconFile(null);
-    setPreviewUrl(initialData.iconUrl || '');
+    icon.reset();
   }, [isOpen, initialData]);
 
   const changeField = (field, value) => setForm(f => ({ ...f, [field]: value }));
-
-  const handleFileChange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIconFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const performDeleteIcon = async () => {
-    if (!form._id) {
-      setIconFile(null);
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-      setConfirmOpen(false);
-      onIconDeleted?.();
-      return;
-    }
-    setDeleting(true);
-    try {
-      await api.delete(`/locations/${form._id}/icon`);
-      enqueueSnackbar(MESSAGES.ICON_DELETE_SUCCESS, { variant: 'success' });
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-      onIconDeleted?.();
-    } catch {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirmOpen(false);
-    }
-  };
 
   const handleSubmit = async e => {
     e.preventDefault();
@@ -89,16 +52,12 @@ export default function LocationModal({ isOpen, onClose, onSave, onIconDeleted, 
 
     setSaving(true);
     try {
-      const fd = new FormData();
-      if (form._id) fd.append('_id', form._id);
-      fd.append('name', form.name);
-      fd.append('description', form.description);
-      fd.append('position.x', String(form.positionX));
-      fd.append('position.y', String(form.positionY));
-      fd.append('isSafePoint', String(form.isSafePoint));
-      if (iconFile) fd.append('icon', iconFile);
-
-      await onSave(fd, form._id);
+      const payload = {};
+      payload.name = form.name;
+      payload.description = form.description;
+      payload.position = { x: Number(form.positionX) || 0, y: Number(form.positionY) || 0 };
+      payload.isSafePoint = !!form.isSafePoint;
+      await onSave(payload, form._id, { icon: icon.change });
       onClose();
     } catch {
       // Erro já tratado no hook
@@ -109,17 +68,6 @@ export default function LocationModal({ isOpen, onClose, onSave, onIconDeleted, 
 
   return (
     <>
-      <ConfirmationModal
-        isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        icon={FaTrash}
-        message={MESSAGES.ICON_DELETE_CONFIRM}
-        buttons={[
-          { text: 'Cancelar', onClick: () => setConfirmOpen(false), disabled: deleting },
-          { text: 'Excluir', onClick: performDeleteIcon, disabled: deleting, buttonColor: '#d92828' }
-        ]}
-      />
-
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -196,14 +144,7 @@ export default function LocationModal({ isOpen, onClose, onSave, onIconDeleted, 
               <span className={styles.sectionTitle}>Ícone</span>
 
               <div className={styles.field}>
-                <PhotoInput
-                  file={iconFile}
-                  previewUrl={previewUrl}
-                  onFileChange={handleFileChange}
-                  onRemove={() => setConfirmOpen(true)}
-                  placeholderLabel="Escolher ícone"
-                  disabled={saving}
-                />
+                <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
               </div>
             </div>
           </Modal.Body>

@@ -1,12 +1,8 @@
+import { imageUrl } from '../../../shared/utils/imageUrl';
 // src/pages/PlayableCharacters/utils/index.js
 
-import api from '../../../config/api';
 
-export const buildImgSrc = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http') || url.startsWith('blob:')) return url;
-  return `${api.defaults.baseURL.replace(/\/api\/?$/, '')}${url}`;
-};
+export const buildImgSrc = (url) => imageUrl(url) || null;
 
 export const mapWithClass = (list, classes) =>
   list.map((tpl) => {

@@ -1,14 +1,9 @@
-import api from '../../../config/api';
+import { imageUrl } from '../../../shared/utils/imageUrl';
 
 /**
  * Constrói URL completa da imagem
  */
-export const buildImageSrc = (url) => {
-  if (!url) return null;
-  if (url.startsWith('http')) return url;
-  const baseURL = api.defaults.baseURL.replace(/\/api\/?$/, '');
-  return `${baseURL}${url}`;
-};
+export const buildImageSrc = (url) => imageUrl(url) || null;
 
 /**
  * Retorna configuração visual baseada no tipo de dano

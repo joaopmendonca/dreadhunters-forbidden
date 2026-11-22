@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { parseCSV, exportToCSV } from '../utils';
 
 const ITEMS_PER_PAGE = 12;
@@ -56,15 +57,13 @@ export const useSkills = () => {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/skills/${id}`, formData);
-        enqueueSnackbar('Skill atualizada com sucesso!', { variant: 'success' });
-      } else {
-        await api.post('/skills', formData);
-        enqueueSnackbar('Skill criada com sucesso!', { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'skills', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? 'Skill atualizada com sucesso!' : 'Skill criada com sucesso!',
+        label: 'Skill', isNew: !id, failures
+      });
       fetchSkills();
       setModalOpen(false);
     } catch (err) {
@@ -141,13 +140,13 @@ export const useSkills = () => {
 
       for (const skill of skillsData) {
         try {
-          const formData = new FormData();
-          formData.append('name', skill.name);
-          formData.append('description', skill.description || '');
-          formData.append('type', skill.type || 'active');
-          formData.append('levelRequirement', parseInt(skill.levelRequirement) || 1);
+          const payload = {};
+          payload['name'] = skill.name;
+          payload['description'] = skill.description || '';
+          payload['type'] = skill.type || 'active';
+          payload['levelRequirement'] = parseInt(skill.levelRequirement) || 1;
 
-          await api.post('/skills', formData);
+          await api.post('/skills', payload);
           created++;
         } catch {
           errors++;

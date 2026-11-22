@@ -3,9 +3,9 @@ import { useSnackbar } from 'notistack';
 import Modal, { MODAL_SIZES } from '../../../shared/components/Modal';
 import TextArea from '../../../shared/components/TextArea';
 import Button from '../../../shared/components/Button';
-import PhotoInput from '../../../shared/components/PhotoInput';
-import { buildMediaSrc } from '../utils';
-import { ACCEPTED_MEDIA_TYPES, CHANNEL_TYPE_OPTIONS, MESSAGES, TEXT_MAX_LENGTH } from '../constants';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
+import { CHANNEL_TYPE_OPTIONS, MESSAGES, TEXT_MAX_LENGTH } from '../constants';
 import styles from '../styles/QuickMessageModal.module.css';
 
 export default function QuickMessageModal({ isOpen, onClose, onSave, initialData = {} }) {
@@ -15,8 +15,7 @@ export default function QuickMessageModal({ isOpen, onClose, onSave, initialData
     channelTypes: [],
     active: true
   });
-  const [mediaFile, setMediaFile] = useState(null);
-  const [mediaPreview, setMediaPreview] = useState('');
+  const media = useImageField(initialData.mediaUrl, initialData._id);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -27,8 +26,7 @@ export default function QuickMessageModal({ isOpen, onClose, onSave, initialData
       channelTypes: initialData.channelTypes || [],
       active: initialData.active !== undefined ? initialData.active : true
     });
-    setMediaFile(null);
-    setMediaPreview(initialData.mediaUrl ? buildMediaSrc(initialData.mediaUrl) : '');
+    media.reset();
   }, [initialData, isOpen]);
 
   const changeField = (field, value) => setForm(f => ({ ...f, [field]: value }));
@@ -43,18 +41,6 @@ export default function QuickMessageModal({ isOpen, onClose, onSave, initialData
           : [...f.channelTypes, value]
       };
     });
-  };
-
-  const handleFileChange = e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setMediaFile(file);
-    setMediaPreview(URL.createObjectURL(file));
-  };
-
-  const handleRemoveMedia = () => {
-    setMediaFile(null);
-    setMediaPreview('');
   };
 
   const handleSubmit = async e => {
@@ -75,15 +61,13 @@ export default function QuickMessageModal({ isOpen, onClose, onSave, initialData
 
     setSaving(true);
     try {
-      const fd = new FormData();
-      fd.append('text', form.text.trim());
-      fd.append('channelTypes', JSON.stringify(form.channelTypes));
-      fd.append('active', form.active);
-      if (mediaFile) {
-        fd.append('media', mediaFile);
-      }
+      const payload = {
+        text: form.text.trim(),
+        channelTypes: form.channelTypes,
+        active: form.active
+      };
 
-      await onSave(fd, initialData._id);
+      await onSave(payload, initialData._id, { media: media.change });
       onClose();
     } catch (err) {
       // Erro já tratado no hook
@@ -138,15 +122,7 @@ export default function QuickMessageModal({ isOpen, onClose, onSave, initialData
 
             <div className={styles.field}>
               <label>Imagem ou GIF (opcional)</label>
-              <PhotoInput
-                file={mediaFile}
-                previewUrl={mediaPreview}
-                onFileChange={handleFileChange}
-                onRemove={handleRemoveMedia}
-                accept={ACCEPTED_MEDIA_TYPES}
-                disabled={saving}
-                placeholderLabel="Escolher imagem/GIF"
-              />
+              <ImageField field={media} placeholderLabel="Escolher imagem/GIF" disabled={saving} busy={saving} />
             </div>
 
             <div className={styles.checkboxField}>

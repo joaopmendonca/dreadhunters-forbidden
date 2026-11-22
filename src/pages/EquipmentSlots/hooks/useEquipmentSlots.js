@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import Papa from 'papaparse';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 import { equipmentSlotToCSV } from '../utils';
 
 const useEquipmentSlots = () => {
@@ -34,20 +35,13 @@ const useEquipmentSlots = () => {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/equipment-slots/${id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        enqueueSnackbar('Slot atualizado!', { variant: 'success' });
-      } else {
-        await api.post('/equipment-slots', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        enqueueSnackbar('Slot criado!', { variant: 'success' });
-      }
-
+      const { failures } = await saveWithImages(api, 'equipment-slots', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? 'Slot atualizado!' : 'Slot criado!',
+        label: 'Slot', isNew: !id, failures
+      });
       await fetchData();
     } catch (err) {
       const message = err.response?.data?.message || 'Erro ao salvar slot';

@@ -1,4 +1,5 @@
 import React from 'react';
+import SmartImage from '../../../shared/components/SmartImage';
 import { GiCrossedSwords } from 'react-icons/gi';
 import Card from '../../../shared/components/Card';
 import { buildIconSrc } from '../utils';
@@ -36,7 +37,7 @@ export function SkillCard({ skill, onEdit, onDelete }) {
       <div className={styles.skillHeader}>
         <div className={styles.skillIconWrap}>
           {skill.iconUrl
-            ? <img src={buildIconSrc(skill.iconUrl)} alt="" className={styles.skillIconImg} />
+            ? <SmartImage src={buildIconSrc(skill.iconUrl)} alt="" className={styles.skillIconImg} />
             : <GiCrossedSwords className={styles.skillIconGlyph} />
           }
         </div>

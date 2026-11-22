@@ -1,7 +1,3 @@
-import api from '../../../config/api';
+import { imageUrl } from '../../../shared/utils/imageUrl';
 
-export const buildIconSrc = url => {
-  if (!url) return '';
-  if (/^https?:\/\//i.test(url)) return url;
-  return api.defaults.baseURL.replace(/\/api\/?$/, '') + url;
-};
+export const buildIconSrc = (url) => imageUrl(url) || '';

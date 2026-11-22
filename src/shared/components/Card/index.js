@@ -1,4 +1,5 @@
 import React from 'react';
+import SmartImage from '../SmartImage';
 import { FaEdit, FaTimes } from 'react-icons/fa';
 import { renderIcon, renderIconLabel } from '../IconRenderer';
 import styles from './Card.module.css';
@@ -68,7 +69,7 @@ function Header({ image, imageAlt = '', type, title, subtitle, children }) {
     <div className={styles.header}>
       {image && (
         <div className={styles.headerImage}>
-          <img src={image} alt={imageAlt || title} />
+          <SmartImage src={image} alt={imageAlt || title} />
         </div>
       )}
       <div className={styles.headerInfo}>

@@ -1,6 +1,7 @@
 // src/pages/Users/components/UserInfo.js
 
 import React from 'react';
+import SmartImage from '../../../shared/components/SmartImage';
 import { FaUser } from 'react-icons/fa';
 import Card from '../../../shared/components/Card';
 import { USER_STATUS_LABELS } from '../constants';
@@ -17,7 +18,7 @@ export default function UserInfo({ user }) {
         <div className={styles.userInfoGrid}>
           <div className={styles.avatarSection}>
             {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt={user.username} className={styles.avatar} />
+              <SmartImage src={user.avatarUrl} alt={user.username} className={styles.avatar} />
             ) : (
               <div className={styles.avatarPlaceholder}>
                 <FaUser size={48} />

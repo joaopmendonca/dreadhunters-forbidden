@@ -1,4 +1,5 @@
 import Card from '../../../shared/components/Card';
+import SmartImage from '../../../shared/components/SmartImage';
 import { OBJECTIVE_ICONS } from '../constants';
 import { buildIconSrc } from '../utils';
 import styles from '../styles/Quests.module.css';
@@ -87,7 +88,7 @@ export default function QuestCard({ quest, onEdit, onDelete, items = [], currenc
                 return (
                   <div key={i} className={styles.rewardEntry}>
                     {item.iconUrl && (
-                      <img src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.rewardIcon} />
+                      <SmartImage src={buildIconSrc(item.iconUrl)} alt={item.name} className={styles.rewardIcon} />
                     )}
                     <span className={styles.rewardText}>
                       {item.name} × {ri.quantity}
@@ -102,7 +103,7 @@ export default function QuestCard({ quest, onEdit, onDelete, items = [], currenc
                 return (
                   <div key={i} className={styles.rewardEntry}>
                     {currency.iconUrl && (
-                      <img src={buildIconSrc(currency.iconUrl)} alt={currency.name} className={styles.rewardIcon} />
+                      <SmartImage src={buildIconSrc(currency.iconUrl)} alt={currency.name} className={styles.rewardIcon} />
                     )}
                     <span className={styles.rewardText}>
                       {currency.name} × {rc.amount}

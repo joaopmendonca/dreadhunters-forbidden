@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useSnackbar } from 'notistack';
 import Papa from 'papaparse';
 import api from '../../../config/api';
+import { saveWithImages, notifySave } from '../../../shared/utils/saveWithImages';
 
 const useDamageTypes = () => {
   const { enqueueSnackbar } = useSnackbar();
@@ -31,19 +32,13 @@ const useDamageTypes = () => {
     }
   };
 
-  const handleSave = async (formData, id) => {
+  const handleSave = async (data, id, images) => {
     try {
-      if (id) {
-        await api.put(`/damage-types/${id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        enqueueSnackbar('Tipo de dano atualizado!', { variant: 'success' });
-      } else {
-        await api.post('/damage-types', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        enqueueSnackbar('Tipo de dano criado!', { variant: 'success' });
-      }
+      const { failures } = await saveWithImages(api, 'damage-types', { id, data, images });
+      notifySave(enqueueSnackbar, {
+        successMessage: id ? 'Tipo de dano atualizado!' : 'Tipo de dano criado!',
+        label: 'Tipo de dano', isNew: !id, failures
+      });
       await fetchData();
     } catch (err) {
       const message = err.response?.data?.message || 'Erro ao salvar';

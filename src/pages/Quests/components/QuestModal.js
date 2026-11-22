@@ -5,9 +5,9 @@ import Modal, { MODAL_SIZES, COLUMN_LAYOUTS } from '../../../shared/components/M
 import TextInput from '../../../shared/components/TextInput';
 import TextArea from '../../../shared/components/TextArea';
 import Select from '../../../shared/components/Select';
-import PhotoInput from '../../../shared/components/PhotoInput';
+import ImageField from '../../../shared/components/ImageField';
+import { useImageField } from '../../../shared/hooks/useImageField';
 import Button from '../../../shared/components/Button';
-import ConfirmationModal from '../../../shared/components/ConfirmationModal';
 import { TYPE_OPTIONS, OBJECTIVE_TYPE_OPTIONS, MESSAGES } from '../constants';
 import { toPrimitive } from '../utils';
 import styles from '../styles/QuestModal.module.css';
@@ -20,7 +20,6 @@ export default function QuestModal({
   isOpen,
   onClose,
   onSave,
-  onIconDeleted,
   initialData = {},
   quests = [],
   items = [],
@@ -45,11 +44,8 @@ export default function QuestModal({
     iconUrl: ''
   });
 
-  const [iconFile, setIconFile] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const icon = useImageField(initialData.iconUrl, initialData._id);
   const [saving, setSaving] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -78,8 +74,7 @@ export default function QuestModal({
       },
       iconUrl: initialData.iconUrl || ''
     });
-    setPreviewUrl(initialData.iconUrl || '');
-    setIconFile(null);
+    icon.reset();
   }, [isOpen, initialData]);
 
   const changeField = (field, value) => {
@@ -136,35 +131,6 @@ export default function QuestModal({
     });
   };
 
-  const handleFileChange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    setIconFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  };
-
-  const performDeleteIcon = async () => {
-    if (!form._id) {
-      setIconFile(null);
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-      setConfirmOpen(false);
-      onIconDeleted?.();
-      return;
-    }
-    setDeleting(true);
-    try {
-      await onIconDeleted(form._id);
-      setPreviewUrl('');
-      changeField('iconUrl', '');
-    } catch {
-      enqueueSnackbar(MESSAGES.ICON_DELETE_ERROR, { variant: 'error' });
-    } finally {
-      setDeleting(false);
-      setConfirmOpen(false);
-    }
-  };
-
   const handleSubmit = async e => {
     e.preventDefault();
 
@@ -175,22 +141,16 @@ export default function QuestModal({
 
     setSaving(true);
     try {
-      const fd = new FormData();
-      if (form._id) fd.append('_id', form._id);
-      fd.append('title', form.title);
-      fd.append('description', form.description);
-      fd.append('type', form.type);
-      if (form.locationId) fd.append('locationId', form.locationId);
-      if (form.actionTypeId) fd.append('actionTypeId', form.actionTypeId);
-      fd.append('prerequisites', JSON.stringify(form.prerequisites));
-      fd.append(
-        'objectives',
-        JSON.stringify(form.objectives.filter(o => o.description && o.targetId))
-      );
-      fd.append('rewards', JSON.stringify(form.rewards));
-      if (iconFile) fd.append('icon', iconFile);
-
-      await onSave(fd, form._id);
+      const payload = {};
+      payload.title = form.title;
+      payload.description = form.description;
+      payload.type = form.type;
+      if (form.locationId) payload.locationId = form.locationId;
+      if (form.actionTypeId) payload.actionTypeId = form.actionTypeId;
+      payload.prerequisites = JSON.stringify(form.prerequisites);
+      payload.objectives = JSON.stringify(form.objectives.filter(o => o.description && o.targetId));
+      payload.rewards = JSON.stringify(form.rewards);
+      await onSave(payload, form._id, { icon: icon.change });
       onClose();
     } catch {
       // Erro já tratado no hook
@@ -219,17 +179,6 @@ export default function QuestModal({
 
   return (
     <>
-      <ConfirmationModal
-        isOpen={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        icon={FaTrash}
-        message={MESSAGES.ICON_DELETE_CONFIRM}
-        buttons={[
-          { text: 'Cancelar', onClick: () => setConfirmOpen(false), disabled: deleting },
-          { text: 'Excluir', onClick: performDeleteIcon, disabled: deleting, buttonColor: '#d92828' }
-        ]}
-      />
-
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -301,14 +250,7 @@ export default function QuestModal({
               <div className={styles.section}>
                 <h3 className={styles.sectionTitle}>Ícone</h3>
                 <div className={styles.field}>
-                  <PhotoInput
-                    file={iconFile}
-                    previewUrl={previewUrl}
-                    onFileChange={handleFileChange}
-                    onRemove={() => setConfirmOpen(true)}
-                    placeholderLabel="Escolher ícone"
-                    disabled={saving}
-                  />
+                  <ImageField field={icon} placeholderLabel="Escolher ícone" disabled={saving} busy={saving} />
                 </div>
               </div>
 
