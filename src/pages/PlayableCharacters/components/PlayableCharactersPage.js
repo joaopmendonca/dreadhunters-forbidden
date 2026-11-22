@@ -118,6 +118,7 @@ export default function PlayableCharactersPage() {
           <Pagination pageCount={pageCount} currentPage={page} onPageChange={setPage} />
 
           <PlayableCharacterModal
+            key={editing?._id ?? 'new'}
             isOpen={modalOpen}
             onClose={() => setModalOpen(false)}
             onSave={handleSave}

@@ -34,6 +34,28 @@ const emptyForm = {
 
 const idOf = (v) => (v && typeof v === 'object' ? v._id : v) || '';
 const mapToObj = (m) => (m instanceof Map ? Object.fromEntries(m) : m || {});
+const previewOf = (url) => (url ? buildImgSrc(url) : '');
+
+function formFromData(data) {
+  if (!data) return emptyForm;
+  const classVal = typeof data.class === 'object' ? data.class?._id : data.class;
+  const kit = data.startingKit || {};
+  return {
+    _id: data._id || '',
+    name: data.name || '',
+    description: data.description || '',
+    history: data.history || '',
+    classId: classVal || '',
+    unlockType: data.unlockRule?.type || 'starter',
+    gender: data.gender || 'male',
+    baseLevel: data.baseLevel || 1,
+    isActive: data.isActive !== false,
+    meleeWeapon: idOf(kit.meleeWeapon),
+    firearm: idOf(kit.firearm),
+    healingItem: idOf(kit.healingItem),
+    healingItemQty: kit.healingItemQty || 1,
+  };
+}
 
 // Radar dos atributos base da classe — mesma construção da tela de Classes
 // (StatsRadarChart + useStatus), só que somente leitura aqui.
@@ -70,11 +92,14 @@ export default function PlayableCharacterModal({ isOpen, onClose, onSave, initia
   const consumableItems = (items || []).filter((i) => i.type === 'consumable');
   const { baseStatus } = useStatus();
 
-  const [form, setForm] = useState(emptyForm);
+  // Estado inicial já calculado do registro: a primeira renderização nunca
+  // mostra o formulário/imagens do personagem anterior (antes isso só era
+  // corrigido por um useEffect, depois do primeiro paint).
+  const [form, setForm] = useState(() => formFromData(initialData));
   const [portraitFile, setPortraitFile] = useState(null);
-  const [portraitPreview, setPortraitPreview] = useState('');
+  const [portraitPreview, setPortraitPreview] = useState(() => previewOf(initialData?.portraitUrl));
   const [artworkFile, setArtworkFile] = useState(null);
-  const [artworkPreview, setArtworkPreview] = useState('');
+  const [artworkPreview, setArtworkPreview] = useState(() => previewOf(initialData?.artworkUrl));
   const [saving, setSaving] = useState(false);
   const [cropSourceFile, setCropSourceFile] = useState(null); // arquivo bruto aguardando recorte manual
 
@@ -85,33 +110,11 @@ export default function PlayableCharacterModal({ isOpen, onClose, onSave, initia
 
   useEffect(() => {
     if (!isOpen) return;
-    if (!initialData) {
-      setForm(emptyForm);
-      setPortraitFile(null); setPortraitPreview('');
-      setArtworkFile(null); setArtworkPreview('');
-      return;
-    }
-    const classVal = typeof initialData.class === 'object' ? initialData.class?._id : initialData.class;
-    const kit = initialData.startingKit || {};
-    setForm({
-      _id: initialData._id || '',
-      name: initialData.name || '',
-      description: initialData.description || '',
-      history: initialData.history || '',
-      classId: classVal || '',
-      unlockType: initialData.unlockRule?.type || 'starter',
-      gender: initialData.gender || 'male',
-      baseLevel: initialData.baseLevel || 1,
-      isActive: initialData.isActive !== false,
-      meleeWeapon: idOf(kit.meleeWeapon),
-      firearm: idOf(kit.firearm),
-      healingItem: idOf(kit.healingItem),
-      healingItemQty: kit.healingItemQty || 1,
-    });
+    setForm(formFromData(initialData));
     setPortraitFile(null);
-    setPortraitPreview(initialData.portraitUrl ? buildImgSrc(initialData.portraitUrl) : '');
+    setPortraitPreview(previewOf(initialData?.portraitUrl));
     setArtworkFile(null);
-    setArtworkPreview(initialData.artworkUrl ? buildImgSrc(initialData.artworkUrl) : '');
+    setArtworkPreview(previewOf(initialData?.artworkUrl));
   }, [isOpen, initialData]);
 
   const pickFile = (input) => {
@@ -282,12 +285,12 @@ export default function PlayableCharacterModal({ isOpen, onClose, onSave, initia
               <div className={styles.artRow}>
                 <div className={styles.field}>
                   <label>Retrato</label>
-                  <PhotoInput file={portraitFile} previewUrl={portraitPreview} onFileChange={onPortrait} onRemove={() => onPortrait(null)} accept="image/*" disabled={saving} />
+                  <PhotoInput file={portraitFile} previewUrl={portraitPreview} onFileChange={onPortrait} onRemove={() => onPortrait(null)} accept="image/*" disabled={saving} busy={saving} />
                   <span className={styles.hint}>Miniatura em listas e formação.</span>
                 </div>
                 <div className={styles.field}>
                   <label>Ilustração</label>
-                  <PhotoInput file={artworkFile} previewUrl={artworkPreview} onFileChange={onArtwork} onRemove={() => onArtwork(null)} accept="image/*" disabled={saving} contain />
+                  <PhotoInput file={artworkFile} previewUrl={artworkPreview} onFileChange={onArtwork} onRemove={() => onArtwork(null)} accept="image/*" disabled={saving} busy={saving} contain />
                   <span className={styles.hint}>Tela de detalhe do personagem.</span>
                 </div>
               </div>
